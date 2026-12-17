@@ -1,0 +1,22 @@
+[package]
+name = "muxpay-factory"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Protocol 28 CAP-85 Externally Managed Executable Beacon & Merchant Treasury Fleet Factory."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+muxpay-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+muxpay-treasury-v1 = { path = "../muxpay-treasury-v1" }
+muxpay-treasury-v2 = { path = "../muxpay-treasury-v2" }
+ml-dsa = "0.1.3"
+
+[lints]
+workspace = true

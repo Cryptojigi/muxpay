@@ -1,0 +1,19 @@
+[package]
+name = "muxpay-cctp-adapter"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Circle CCTP Domain 27 1-tx cross-chain receiver parsing verified offset-376 W... hookData and atomically settling MuxPay treasuries."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+muxpay-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+
+[lints]
+workspace = true
