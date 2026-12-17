@@ -1,0 +1,21 @@
+[package]
+name = "muxpay-treasury-v1"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Protocol 30 CAP-84 W... programmable virtual-account treasury and dual-rail split settlement engine (v1)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+muxpay-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+oracle-guard = { path = "../oracle-guard" }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

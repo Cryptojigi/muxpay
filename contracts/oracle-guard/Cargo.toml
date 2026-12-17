@@ -1,0 +1,20 @@
+[package]
+name = "oracle-guard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Composable multi-oracle median & circuit breaker for Stellar Protocol 30 (Reflector SEP-40 + RedStone Multi-Feed)."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+muxpay-common = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = { workspace = true }
+
+[lints]
+workspace = true
