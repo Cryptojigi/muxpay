@@ -1,0 +1,37 @@
+# Build artifacts
+/target
+/fuzz/target
+/fuzz/artifacts
+/fuzz/corpus
+**/test_snapshots/
+live-smoke.env
+**/*.wasm
+!tests/fixtures/*.wasm
+
+# Node / Next.js
+node_modules/
+.next/
+dist/
+out/
+.turbo/
+
+# Environment & secrets (NEVER commit secrets!)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.stellar/identity/
+
+# Databases & logs
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.log
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

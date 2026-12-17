@@ -1,0 +1,19 @@
+[package]
+name = "muxpay-common"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Shared Protocol 28/30 primitives for MuxPay: bit-packed CAP-84 MuxId, panic-free W... StrKey validator, checked split/fixed-point math, and TTL constants."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+proptest = { workspace = true }
+
+[lints]
+workspace = true
