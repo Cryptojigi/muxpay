@@ -1,0 +1,42 @@
+[package]
+name = "muxpay-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+soroban-sdk = { version = "30.0.0", features = ["testutils"] }
+muxpay-common = { path = "../crates/muxpay-common" }
+muxpay-cctp-adapter = { path = "../contracts/muxpay-cctp-adapter" }
+
+[[bin]]
+name = "fuzz_cctp_hookdata_parser"
+path = "fuzz_targets/fuzz_cctp_hookdata_parser.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_strkey_validator"
+path = "fuzz_targets/fuzz_strkey_validator.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_split_math"
+path = "fuzz_targets/fuzz_split_math.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_oracle_aggregator"
+path = "fuzz_targets/fuzz_oracle_aggregator.rs"
+test = false
+doc = false
+bench = false
