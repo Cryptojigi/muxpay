@@ -7,9 +7,9 @@
 
 ---
 
-## Quick Start (One Command — Zero `.env` or Database Required)
+## Quick Start
 
-Requires **Node.js `>= 22.12.0`**. All live Stellar Protocol 30 Testnet contract IDs and RPC/Horizon URLs are pre-configured with safe public defaults, and `@muxpay/sdk` builds automatically.
+Requires **Node.js `>= 22.12.0`**. Live Stellar Protocol 30 Testnet contract IDs and RPC/Horizon URLs are pre-configured with public defaults, and `@muxpay/sdk` builds automatically.
 
 ```bash
 git clone https://github.com/Cryptojigi/muxpay.git
@@ -27,7 +27,7 @@ Open **http://localhost:3000** → click **Open Dashboard** (or jump straight to
 
 ---
 
-## Why MuxPay Exists (Plain English)
+## Why MuxPay Exists
 
 ### Why Memos & `M…` Addresses Aren't Enough
 On Stellar, **memos still persist because muxed `M…`-address support is uneven across wallets and exchanges. And even where `M…` addresses are used, they point to a plain classic `G…` account — never a smart contract.** A classic `G…` account cannot execute programmable revenue splits, verify dual-oracle exchange rates, hold failed splits safely in escrow, or enforce post-quantum policy rules.
@@ -39,17 +39,17 @@ In November 2026, **Protocol 30 ("Bell")** shipped **`CAP-84`**, which puts the 
 
 - **Think of it like one armored HQ vault (`C…`) with millions of uniquely numbered mail slots (`W…`) built into the wall** — zero extra private keys, zero sweeping, zero XLM reserves per customer, and zero memos to forget.
 - MuxPay bit-packs `[4b Account Type | 12b Split Rule # | 48b Customer/Invoice #]` directly inside the `W…` address (`up to 281 trillion` unique accounts on **one** contract).
-- **Dual-Rail Settlement (Works Today AND Future-Proof):** Because `W…` is brand new, merchants don't have to wait for centralized exchanges to add `W…` withdrawal fields. **Rail A** (`/pay/...` Checkout + **Circle CCTP V2** from Base/Ethereum) works **today** with Varial & MetaMask, while **Rail B** (`reconcile_direct_deposit`) is already live with on-chain mathematical solvency protection for direct wallet-to-`W…` transfers.
+- **Dual-Rail Settlement:** Because `W…` is brand new, merchants don't have to wait for centralized exchanges to add `W…` withdrawal fields. **Rail A** (`/pay/...` Checkout + **Circle CCTP V2** from Base/Ethereum) works today with Varial & MetaMask, while **Rail B** (`reconcile_direct_deposit`) is live with on-chain mathematical solvency protection for direct wallet-to-`W…` transfers.
 
 ---
 
-## Who Uses MuxPay (Real Market Fit on Stellar's $18.5B/mo Payment Rail)
+## Who Uses MuxPay
 
-Stellar moved **$18.5B/month in payment volume** in late 2026. MuxPay is built directly for the three businesses driving that volume:
+Stellar moved **$18.5B/month in payment volume** in late 2026. MuxPay is built for the three businesses driving that volume:
 
-1. **Neobanks, Exchanges & On/Off-Ramps** *(eliminating memo support tickets)*: Issue every user a permanent, zero-cost `W…` deposit address on one contract — no more *"I forgot my memo!"* stuck deposits, and automatic fee/treasury routing on arrival.
-2. **Multi-Vendor Marketplaces & Freelance Platforms** *(Stripe Connect for stablecoins)*: A buyer pays `$1,000 USDC` from Stellar, Base, or Ethereum → automatically splits **85% Seller / 10% Tax Reserve / 5% Platform** in 5 seconds. Because Circle USDC has `auth_revocable: true`, if one secondary recipient is frozen or lacks a trustline, MuxPay's **Push-with-Pull-Escrow** parks *only their slice* in `ClaimableSplit` so the buyer's checkout never reverts.
-3. **Global B2B Agencies & SaaS Billing Teams**: Share clean hosted checkout links (`/pay/...`) per client or invoice with ~`0.002 XLM` network cost instead of `2.9% + $0.30` card fees, protected by dual-oracle FX guards and optional quantum-safe policy locks.
+1. **Neobanks, Exchanges & On/Off-Ramps:** Issue every user a permanent, zero-cost `W…` deposit address on one contract — eliminating *"I forgot my memo!"* support tickets while routing fees automatically on arrival.
+2. **Multi-Vendor Marketplaces & Freelance Platforms:** A buyer pays `$1,000 USDC` from Stellar, Base, or Ethereum → automatically splits **85% Seller / 10% Tax Reserve / 5% Platform** in 5 seconds. Because Circle USDC has `auth_revocable: true`, if one secondary recipient is frozen or lacks a trustline, MuxPay's **Push-with-Pull-Escrow** parks *only their slice* in `ClaimableSplit` so the buyer's checkout never reverts.
+3. **Global B2B Agencies & SaaS Billing Teams:** Share hosted checkout links (`/pay/...`) per client or invoice with ~`0.002 XLM` network cost instead of `2.9% + $0.30` card fees, protected by dual-oracle FX guards and optional quantum-safe policy locks.
 
 ### Sustainable Business Model
 - **0% protocol fee on core Stellar smart contracts** (maximizes non-custodial adoption and developer trust).
@@ -58,7 +58,7 @@ Stellar moved **$18.5B/month in payment volume** in late 2026. MuxPay is built d
 
 ---
 
-## How MuxPay Connects 2026's Stellar Upgrades ("Full Orbit")
+## Protocol 28 & 30 Architecture
 
 | 2026 Stellar Upgrade | Role Inside MuxPay (Live on Testnet) |
 | :--- | :--- |
@@ -94,9 +94,9 @@ Full deployment manifest: [deployments.testnet.json](./deployments.testnet.json)
 
 ---
 
-## Full Verification Suite (Contracts, SDK, API & Fuzzing)
+## Verification Suite
 
-See [AGENTS.md](./AGENTS.md) for the step-by-step judge & AI agent runbook.
+See [AGENTS.md](./AGENTS.md) for the step-by-step build and test runbook.
 
 ```bash
 # 1. TypeScript SDK & Live Testnet Backend API tests (Node >= 22.12.0)
@@ -140,7 +140,7 @@ muxpay/
 
 ---
 
-## Honest Disclosures & Security Notes
+## Disclosures & Security Notes
 - **Network:** Deployed on **Stellar Protocol 30 Testnet** (`Test SDF Network ; September 2015`).
 - **Stellar Security Notice Compliance (`Address::executable`, Discussion #2092):** Zero MuxPay contracts call `Address::executable()` to trust counterparties by Wasm hash. `MuxPayCctpAdapter` verifies target treasuries strictly against `MuxPayFactory.is_registered_treasury(...)`.
 - **Oracles:** Live money-moving pairs (`XLM_USD`, `USDC_USD`) aggregate independent live Testnet **Reflector CEX/DEX + RedStone Multi-Feed** feeds (`is_chaos_sandbox: false`). Chaos testing is isolated strictly to `CHAOS_XLM`.
