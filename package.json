@@ -12,7 +12,10 @@
   "scripts": {
     "build:sdk": "npm --workspace=@muxpay/sdk run build",
     "test:sdk": "npm --workspace=@muxpay/sdk run test",
-    "dev:api": "npm --workspace=@muxpay/api run dev",
-    "dev:web": "npm --workspace=@muxpay/web run dev"
+    "test:api": "npm run build:sdk && npm --workspace=@muxpay/api run test",
+    "dev:api": "npm run build:sdk && npm --workspace=@muxpay/api run dev",
+    "dev:web": "npm run build:sdk && npm --workspace=@muxpay/web run dev",
+    "build:web": "npm run build:sdk && npm --workspace=@muxpay/web run build",
+    "start": "npm run build:sdk && npm --workspace=@muxpay/web run dev"
   }
 }
