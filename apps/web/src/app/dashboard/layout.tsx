@@ -76,6 +76,7 @@ export default function DashboardLayout({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [seenWalkthrough, setSeenWalkthrough] = useState(false);
   const [deploying, setDeploying] = useState(false);
 
   const currentNav =
@@ -329,11 +330,16 @@ export default function DashboardLayout({
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             <button
               type="button"
-              onClick={() => setWalkthroughOpen(true)}
-              className="flex h-9 items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 text-[12.5px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] sm:px-3"
+              onClick={() => {
+                setSeenWalkthrough(true);
+                setWalkthroughOpen(true);
+              }}
+              className={`flex h-9 items-center gap-1.5 rounded-full border border-[var(--accent)]/45 bg-[var(--accent-bg)] px-2.5 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] sm:px-3 ${
+                seenWalkthrough ? "" : "mux-attention-bounce"
+              }`}
               title="How MuxPay Works — Interactive Guide"
             >
-              <HelpCircle className="h-4 w-4 text-[var(--accent)]" />
+              <HelpCircle className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span className="hidden sm:inline">How it works</span>
             </button>
 
