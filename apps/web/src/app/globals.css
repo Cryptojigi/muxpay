@@ -98,6 +98,24 @@
   }
 }
 
+@keyframes muxGentleBounce {
+  0%, 72%, 100% {
+    transform: translateY(0);
+  }
+  78% {
+    transform: translateY(-4px);
+  }
+  84% {
+    transform: translateY(0);
+  }
+  89% {
+    transform: translateY(-2.5px);
+  }
+  94% {
+    transform: translateY(0);
+  }
+}
+
 .mux-flow-line {
   stroke-dasharray: 4 4;
   animation: muxDashFlow 1.6s linear infinite;
@@ -108,9 +126,15 @@
   animation: muxSplitReveal 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.mux-attention-bounce {
+  animation: muxGentleBounce 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mux-flow-line,
-  .mux-split-bar {
+  .mux-split-bar,
+  .mux-attention-bounce {
     animation: none;
   }
 }
