@@ -31,11 +31,19 @@ export function loadConfig(): ApiConfig {
     horizonUrl: process.env.STELLAR_HORIZON_URL ?? STELLAR_TESTNET.horizonUrl,
     networkPassphrase:
       process.env.STELLAR_NETWORK_PASSPHRASE ?? STELLAR_TESTNET.networkPassphrase,
-    factoryContractId: process.env.FACTORY_CONTRACT_ID ?? "",
-    oracleGuardContractId: process.env.ORACLE_GUARD_CONTRACT_ID ?? "",
-    cctpAdapterContractId: process.env.CCTP_ADAPTER_CONTRACT_ID ?? "",
-    usdcSacId: process.env.USDC_SAC_ID ?? STELLAR_TESTNET.usdcSac,
-    xlmSacId: process.env.XLM_SAC_ID ?? "",
+    factoryContractId:
+      process.env.FACTORY_CONTRACT_ID ||
+      "CCYMKTH7RI5CKELOHANWQ5OS5VX6FYFMEO3POQLWQJZNPDOFK524AAKF",
+    oracleGuardContractId:
+      process.env.ORACLE_GUARD_CONTRACT_ID ||
+      "CB5TP4F2U3CPG62ZKXRWZEEETPFGOWWW6SCNBAD2MRGXQMW5V2H5OJS3",
+    cctpAdapterContractId:
+      process.env.CCTP_ADAPTER_CONTRACT_ID ||
+      "CBULRX6DYI42LAHRN2AVCHTZEQ2PZ4547DAFCUKTIZOVZKKU4MSAVBCV",
+    usdcSacId: process.env.USDC_SAC_ID || STELLAR_TESTNET.usdcSac,
+    xlmSacId:
+      process.env.XLM_SAC_ID ||
+      "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
     circleIrisApiUrl:
       process.env.CIRCLE_IRIS_API_URL ?? STELLAR_TESTNET.circleIrisSandboxUrl,
     relayerSignerSecret: process.env.RELAYER_SIGNER_SECRET ?? "",
