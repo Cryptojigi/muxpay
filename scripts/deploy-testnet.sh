@@ -4,10 +4,10 @@
 # uploads v2 Wasm ready for live CAP-85 fleet upgrade, and configures live Reflector + RedStone pairs.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
-export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/muxpay-target}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT_DIR/target}"
 
 IDENTITY="${STELLAR_IDENTITY:-muxpay-deployer}"
 NETWORK="testnet"

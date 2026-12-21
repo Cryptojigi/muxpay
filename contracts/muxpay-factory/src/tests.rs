@@ -17,17 +17,44 @@ use soroban_sdk::{
 use crate::{MuxPayFactory, MuxPayFactoryClient};
 
 fn load_compiled_wasm(filename: &str) -> std::vec::Vec<u8> {
-    let target_dir = std::env::var("CARGO_TARGET_DIR")
-        .unwrap_or_else(|_| std::string::String::from("target"));
-    let path = std::path::Path::new(&target_dir)
-        .join("wasm32v1-none/release")
-        .join(filename);
-    std::fs::read(&path).unwrap_or_else(|e| {
-        panic!(
-            "Failed to read compiled Wasm {:?}: {} — run `bash scripts/build-wasm.sh` first.",
-            path, e
-        )
-    })
+    let mut candidates = std::vec::Vec::new();
+    if let Ok(target_dir) = std::env::var("CARGO_TARGET_DIR") {
+        candidates.push(
+            std::path::PathBuf::from(target_dir)
+                .join("wasm32v1-none/release")
+                .join(filename),
+        );
+    }
+    candidates.push(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join("target")
+            .join("wasm32v1-none/release")
+            .join(filename),
+    );
+    candidates.push(
+        std::path::PathBuf::from("target")
+            .join("wasm32v1-none/release")
+            .join(filename),
+    );
+    if let Ok(home) = std::env::var("HOME") {
+        candidates.push(
+            std::path::PathBuf::from(home)
+                .join(".cache/muxpay-target/wasm32v1-none/release")
+                .join(filename),
+        );
+    }
+
+    for path in &candidates {
+        if let Ok(bytes) = std::fs::read(path) {
+            return bytes;
+        }
+    }
+
+    panic!(
+        "Failed to read compiled Wasm {:?} (checked {:?}) — run `bash scripts/build-wasm.sh` first.",
+        filename, candidates
+    );
 }
 
 #[test]
