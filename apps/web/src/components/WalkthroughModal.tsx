@@ -31,7 +31,7 @@ const STEPS: WalkthroughStep[] = [
     summary:
       "MuxPay gives you Virtual Bank Accounts + Automatic Revenue Splits natively on Stellar. Deploy ONE treasury contract, hand out unlimited memo-free deposit addresses, and watch live balances and incoming payments directly on Overview.",
     bullets: [
-      "Live Balances & Payments Feed: see your real XLM/USDC operating balance, 24h incoming volume, and live on-chain payment receipts straight from Stellar.",
+      "Live Balances, Payments & CSV Export: see your real XLM/USDC balance, both Hosted Checkout and Direct W… transfer receipts, and export accounting CSVs in 1 click.",
       "Non-custodial instant splits: incoming funds route immediately to your operating, tax, and partner wallets — zero funds trapped in middlemen.",
       "One-click Escrow Claim: if any recipient wallet wasn't ready, their share is held safely in escrow and claimable directly from Overview.",
     ],
@@ -68,17 +68,17 @@ const STEPS: WalkthroughStep[] = [
     icon: Split,
   },
   {
-    badge: "4 of 6 · Hosted Checkout & Cross-Chain",
-    title: "Share One Clean Link for Stellar & EVM Payers",
+    badge: "4 of 6 · Checkout, Direct Transfers & Webhooks",
+    title: "Collect via Hosted Checkout or Plain W… Transfers",
     summary:
-      "Every virtual account automatically gets a distraction-free Checkout Link (/pay/...) so customers can pay in seconds from Stellar, Base, or Ethereum.",
+      "Customers can pay through a clean Checkout Link (/pay/...) or send XLM/USDC directly to their W… address — triggering automatic reconciliation and HMAC-signed webhooks.",
     bullets: [
-      "Stellar Native: pay live in XLM or USDC with Varial or MetaMask, or send straight to the W… address with no memo.",
-      "Cross-Chain USDC (Circle CCTP V2): generates the exact routing payload so Base or Ethereum USDC burns, mints on Stellar, and splits in one step.",
-      "Every live payment returns a clickable Stellar Expert receipt.",
+      "Hosted Checkout & Direct W… Transfers: pay live with Varial/MetaMask or send directly from any Protocol 30-compatible tool (verified live with Stellar CLI 30.0.1).",
+      "Signed Webhooks (/dashboard/webhooks): register owner-signed endpoints with per-endpoint whsec_ secrets and verify HMAC-SHA256 deliveries via @muxpay/sdk.",
+      "Cross-Chain USDC (Circle CCTP V2): Domain 27 adapter is deployed on Testnet & unit-tested, generating live receiver + hookData for Base and Ethereum Sepolia.",
     ],
-    actionLabel: "Open Checkout Links",
-    actionHref: "/dashboard/checkout",
+    actionLabel: "Open Webhooks & SDK",
+    actionHref: "/dashboard/webhooks",
     icon: Link2,
   },
   {

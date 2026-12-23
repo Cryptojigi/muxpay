@@ -514,17 +514,19 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
               </button>
             </div>
 
-            {/* Direct Wallet Transfer Card */}
+            {/* Direct Transfer Card (Rail B — Verified Live on Protocol 30 Testnet) */}
             <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6 lg:col-span-5">
               <h3 className="text-[16px] font-semibold">
-                Or Send Directly From Any Wallet
+                Or Send Directly to This W… Address
               </h3>
               <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                Send USDC or XLM straight to the merchant&apos;s unique deposit
-                address using Varial, Freighter, or MetaMask.{" "}
+                Send XLM or USDC straight to this muxed contract address from
+                any Protocol 30-compatible wallet or tool (verified live with
+                Stellar CLI 30.0.1 and JS SDK 17.4.0).{" "}
                 <strong className="text-[var(--text-primary)]">
-                  No memo is required.
+                  No memo is required
                 </strong>
+                —incoming deposits are attributed and split automatically.
               </p>
 
               <div className="mt-4 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3.5">
@@ -550,32 +552,55 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
                 </div>
               </div>
 
-              <div className="mt-4 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3 text-[12px] text-[var(--text-secondary)]">
+              <div className="mt-4 space-y-1.5 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-3 text-[12px] text-[var(--text-secondary)]">
                 <div className="font-medium text-[var(--text-primary)]">
-                  Need a sample receipt first?
+                  Verified live Rail B proof (no checkout used)
                 </div>
-                <a
-                  href={stellarExpertTxUrl(
-                    "5e172e838850777a134c4ddb4fe65c25d16b519e19bd51cf7ef3aab494a5e4e0"
-                  )}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-1 inline-flex items-center gap-1 font-mono-code text-[11.5px] text-[var(--accent)] hover:underline"
-                >
-                  <span>Inspect live 3-way split on Stellar Expert</span>
-                  <ArrowUpRight className="h-3 w-3" />
-                </a>
+                <div className="flex flex-wrap gap-x-4 gap-y-1">
+                  <a
+                    href={stellarExpertTxUrl(
+                      "c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff"
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono-code text-[11.5px] text-[var(--accent)] hover:underline"
+                  >
+                    <span>1. Direct W… Transfer</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                  <a
+                    href={stellarExpertTxUrl(
+                      "57250f59aa4906469a04b7c392d9989ba562557e4d9f0c5bace12281b8567e61"
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-mono-code text-[11.5px] text-[var(--accent)] hover:underline"
+                  >
+                    <span>2. Auto-Split Receipt</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </div>
               </div>
             </div>
           </div>
         ) : (
           <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
-            <h2 className="text-[17px] font-semibold">
-              Pay USDC From Base or Ethereum in One Step
-            </h2>
-            <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-              Powered by Circle CCTP. Your USDC burns on the source chain, mints
-              natively on Stellar, and splits automatically to this account.
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-[17px] font-semibold">
+                Cross-Chain USDC via Circle CCTP V2
+              </h2>
+              <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--text-secondary)]">
+                Prepared · Adapter Deployed &amp; Unit-Tested
+              </span>
+            </div>
+            <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">
+              <span className="font-mono-code text-[12px]">MuxPayCctpAdapter</span>{" "}
+              is deployed on Stellar Testnet (Domain 27) and unit-tested against{" "}
+              <span className="font-mono-code text-[12px]">BurnMessageV2</span>{" "}
+              offset 376. Copy the live receiver and 79-byte{" "}
+              <span className="font-mono-code text-[12px]">MUXPAY01</span>{" "}
+              hookData below to trigger an EVM burn from Base Sepolia or Ethereum
+              Sepolia (requires EVM testnet ETH + Circle testnet USDC).
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">

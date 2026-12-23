@@ -19,19 +19,33 @@ import { Footer } from "@/components/Footer";
 import { MUXPAY_CONFIG } from "@/lib/contracts";
 import { useToast } from "@/components/ToastContext";
 
-const SIMPLE_SNIPPET = `import { createVirtualAddress, MuxKind } from "@muxpay/sdk";
+const ISSUE_SNIPPET = `import { createVirtualAddress, MuxKind } from "@muxpay/sdk";
 
 // Give Customer #1042 a unique deposit address (zero setup cost)
 const { wAddress } = createVirtualAddress(
   treasuryId,
-  MuxKind.Invoice,
-  1,      // Split Rule #1: 85% Operating · 10% Tax · 5% Fee
+  MuxKind.VirtualAccount,
+  1,      // Split Rule #1: Operating · Tax · Fee
   1042n   // Customer / Invoice ID
 );`;
+
+const WEBHOOK_SNIPPET = `import { verifyWebhookSignature } from "@muxpay/sdk";
+
+export async function POST(req: Request) {
+  const body = await req.text();
+  const sig = req.headers.get("x-muxpay-signature");
+  if (!(await verifyWebhookSignature(body, sig, process.env.MUXPAY_WEBHOOK_SECRET!))) {
+    return new Response("Invalid signature", { status: 401 });
+  }
+  const { data } = JSON.parse(body); // Works for Checkout & direct W... transfers
+  await creditCustomer(data.entityId, data.amount, data.txHash);
+  return Response.json({ ok: true });
+}`;
 
 export default function LandingPage() {
   const { notify } = useToast();
   const [copiedCode, setCopiedCode] = useState(false);
+  const [devTab, setDevTab] = useState<"issue" | "webhook">("issue");
   const flowSectionRef = useRef<HTMLElement | null>(null);
   const [flowVisible, setFlowVisible] = useState(false);
 
@@ -50,13 +64,15 @@ export default function LandingPage() {
     return () => observer.disconnect();
   }, []);
 
+  const activeSnippet = devTab === "issue" ? ISSUE_SNIPPET : WEBHOOK_SNIPPET;
+
   const handleCopyCode = async () => {
-    await navigator.clipboard.writeText(SIMPLE_SNIPPET);
+    await navigator.clipboard.writeText(activeSnippet);
     setCopiedCode(true);
     notify({
       kind: "success",
       title: "Snippet copied",
-      message: "Paste it anywhere in your backend or checkout flow.",
+      message: "Paste it straight into your backend or checkout handler.",
     });
     setTimeout(() => setCopiedCode(false), 1800);
   };
@@ -82,9 +98,9 @@ export default function LandingPage() {
             </h1>
 
             <p className="mt-5 max-w-xl text-[15px] leading-relaxed text-[#e8e1d5] sm:mt-6 sm:text-[17px]">
-              Give every customer and invoice its own deposit address without
-              fragile memo codes. Accept USDC or XLM from Stellar, Ethereum, and
-              Base—and split every payout automatically in seconds.
+              Give every customer and invoice its own memo-free Stellar deposit
+              address. Detect direct wallet transfers or hosted checkouts, split
+              payouts on-chain in 5 seconds, and receive signed webhooks.
             </p>
 
             <div className="mt-8 flex w-full max-w-sm flex-col gap-3 sm:mt-10 sm:w-auto sm:max-w-none sm:flex-row sm:items-center sm:justify-center">
@@ -134,11 +150,11 @@ export default function LandingPage() {
             </div>
             <div className="py-6 sm:pl-6">
               <div className="font-editorial text-[34px] leading-none text-[var(--text-primary)] sm:text-[40px]">
-                Multi-chain ready
+                Signed webhooks
               </div>
               <p className="mt-1.5 text-[13px] text-[var(--text-secondary)]">
-                Customers pay natively on Stellar or send USDC from Ethereum and
-                Base in one flow.
+                SDK + HMAC-SHA256 webhooks fire on Checkout and direct transfers,
+                with a CCTP V2 cross-chain adapter deployed and unit-tested.
               </p>
             </div>
           </div>
@@ -341,12 +357,14 @@ export default function LandingPage() {
                   </svg>
                 </div>
                 <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[var(--text-primary)]">
-                  Accept payments from any chain
+                  Collect from checkout or direct transfers
                 </h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-[var(--text-secondary)]">
-                  Share a clean checkout link. Clients pay in USDC or XLM on
-                  Stellar—or bridge USDC directly from Ethereum and Base in one
-                  step.
+                  Customers pay through a hosted checkout link or send USDC/XLM
+                  directly to their{" "}
+                  <span className="font-mono-code text-[12.5px]">W…</span>{" "}
+                  address—with a CCTP V2 adapter deployed and unit-tested for
+                  Base and Ethereum USDC.
                 </p>
               </div>
             </div>
@@ -486,16 +504,16 @@ export default function LandingPage() {
                     Automated multi-party payouts
                   </h3>
                   <p className="mt-2.5 text-[14px] leading-relaxed text-[var(--text-secondary)]">
-                    Collect USDC from Stellar, Base, or Ethereum and split every
-                    order (85% Seller · 10% Tax · 5% Platform) in 5 seconds—with
-                    escrow fallback so an unready seller wallet never breaks
-                    checkout.
+                    Collect USDC or XLM on Stellar and split every order (85%
+                    Seller · 10% Tax · 5% Platform) in 5 seconds—with escrow
+                    fallback so an unready seller wallet never breaks checkout.
                   </p>
                   <div className="mt-5 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 text-[12px] text-[var(--text-secondary)]">
                     <span className="font-medium text-[var(--text-primary)]">
                       How you plug it in:
                     </span>{" "}
-                    Derive order address via SDK + redirect to hosted{" "}
+                    Derive order address via SDK + receive signed webhooks or
+                    redirect to hosted{" "}
                     <span className="font-mono-code text-[11.5px]">/pay</span>.
                   </div>
                 </div>
@@ -541,7 +559,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 4. SIMPLE DEVELOPER INTEGRATION PREVIEW */}
+        {/* 4. DEVELOPER QUICKSTART — TWO STEPS TO INTEGRATE */}
         <section
           id="developers"
           className="border-y border-[var(--border-hairline)] bg-[var(--bg-surface)]/50"
@@ -550,40 +568,74 @@ export default function LandingPage() {
             <div className="grid items-center gap-10 lg:grid-cols-2">
               <div>
                 <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
-                  For Developers
+                  SDK &amp; Webhooks
                 </p>
                 <h2 className="font-editorial mt-2 text-[40px] leading-[1.02] text-[var(--text-primary)] sm:text-[50px] md:text-[58px]">
-                  Two lines of code.
+                  Two steps to integrate.
                   <br />
                   <span className="italic text-[var(--accent)]">
                     Automatic accounting.
                   </span>
                 </h2>
                 <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--text-secondary)]">
-                  Generate unique customer addresses right inside your existing
-                  backend with our TypeScript SDK—no blockchain transaction
-                  needed just to onboard a new user.
+                  Derive dedicated customer addresses locally in zero gas, then
+                  verify signed webhooks whenever funds hit a{" "}
+                  <span className="font-mono-code text-[13px]">W…</span> address—whether
+                  sent via Hosted Checkout or a plain transfer from Stellar CLI
+                  or SDK. Prefer no code? Use the{" "}
+                  <strong className="font-medium text-[var(--text-primary)]">
+                    MuxPay Dashboard
+                  </strong>{" "}
+                  — our full control panel built on the exact same SDK.
                 </p>
-                <div className="mt-7">
+                <div className="mt-7 flex flex-wrap items-center gap-5">
                   <Link
-                    href="/dashboard/accounts"
+                    href="/dashboard/webhooks"
                     className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--text-primary)] underline decoration-[var(--accent)] underline-offset-4 hover:text-[var(--accent)]"
                   >
-                    <span>Try the Virtual Account Generator in Dashboard</span>
+                    <span>Test Signed Webhooks in Dashboard</span>
                     <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/docs"
+                    className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <span>Read SDK Docs</span>
+                    <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </div>
               </div>
 
               <div className="min-w-0 overflow-hidden rounded-[12px] border border-[#2b2822] bg-[#171612] text-[#f4f0e6]">
-                <div className="flex items-center justify-between border-b border-[#2b2822] px-4 py-3 sm:px-5">
-                  <span className="font-mono-code text-[12px] text-[#9e978b]">
-                    create-account.ts
-                  </span>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2b2822] px-3 py-2.5 sm:px-4">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setDevTab("issue")}
+                      className={`rounded-md px-2.5 py-1 font-mono-code text-[11.5px] transition-colors ${
+                        devTab === "issue"
+                          ? "bg-[#2b2822] text-[#f2bc85]"
+                          : "text-[#9e978b] hover:text-[#f4f0e6]"
+                      }`}
+                    >
+                      1 · Issue an address
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDevTab("webhook")}
+                      className={`rounded-md px-2.5 py-1 font-mono-code text-[11.5px] transition-colors ${
+                        devTab === "webhook"
+                          ? "bg-[#2b2822] text-[#f2bc85]"
+                          : "text-[#9e978b] hover:text-[#f4f0e6]"
+                      }`}
+                    >
+                      2 · Get notified
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => void handleCopyCode()}
-                    className="flex items-center gap-1.5 text-[12px] text-[#b5aea0] hover:text-[#f2bc85]"
+                    className="flex items-center gap-1.5 px-2 text-[12px] text-[#b5aea0] hover:text-[#f2bc85]"
                   >
                     {copiedCode ? (
                       <Check className="h-3.5 w-3.5" />
@@ -593,113 +645,128 @@ export default function LandingPage() {
                     <span>{copiedCode ? "Copied" : "Copy"}</span>
                   </button>
                 </div>
-                <pre className="overflow-x-auto p-4 font-mono-code text-[12px] leading-relaxed sm:p-6 sm:text-[13px]">
-                  <code>
-                    <span className="text-[#f4f0e6]">import </span>
-                    <span className="text-[#f2bc85]">
-                      {"{ createVirtualAddress, MuxKind }"}
-                    </span>
-                    <span className="text-[#f4f0e6]"> from </span>
-                    <span className="text-[#f2bc85]">&quot;@muxpay/sdk&quot;</span>
-                    <span className="text-[#f4f0e6]">;{"\n\n"}</span>
-                    <span className="text-[#878073]">
-                      {"// Dedicated address for Customer #1042 (zero setup cost)\n"}
-                    </span>
-                    <span className="text-[#f4f0e6]">const </span>
-                    <span className="text-[#f2bc85]">{"{ wAddress }"}</span>
-                    <span className="text-[#f4f0e6]">
-                      {" = createVirtualAddress(\n  treasuryId,\n  MuxKind.Invoice,\n  1,     "}
-                    </span>
-                    <span className="text-[#878073]">
-                      {"// 85% Operating · 10% Tax · 5% Fee\n"}
-                    </span>
-                    <span className="text-[#f4f0e6]">{"  1042n  "}</span>
-                    <span className="text-[#878073]">
-                      {"// Customer / Invoice ID\n"}
-                    </span>
-                    <span className="text-[#f4f0e6]">{");"}</span>
-                  </code>
+                <pre className="overflow-x-auto p-4 font-mono-code text-[12px] leading-relaxed sm:p-6 sm:text-[12.5px]">
+                  <code className="text-[#f4f0e6]">{activeSnippet}</code>
                 </pre>
               </div>
             </div>
           </div>
         </section>
 
-        {/* 5. SECURITY GUARANTEES IN PLAIN ENGLISH */}
+        {/* 5. PAYMENT RELIABILITY + COLLAPSIBLE "UNDER THE HOOD" PROTOCOL STACK */}
         <section id="security" className="mx-auto max-w-[1200px] px-5 py-16 sm:px-6 md:py-24">
           <div className="max-w-xl">
             <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--text-muted)]">
-              Security &amp; Reliability
+              Reliability &amp; Protection
             </p>
             <h2 className="font-editorial mt-2 text-[38px] leading-[1.04] text-[var(--text-primary)] sm:text-[48px]">
               Engineered to protect every dollar.
             </h2>
           </div>
 
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
               <ShieldCheck className="h-5 w-5 text-[var(--accent)]" />
-              <h3 className="mt-4 text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="mt-4 text-[17px] font-semibold text-[var(--text-primary)]">
                 Multi-Source Rate Guard
               </h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                Checks multiple independent market feeds before converting
-                currencies and automatically pauses if any rate looks stale or
-                manipulated.
+              <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                Checks independent live Reflector and RedStone price feeds before
+                converting currencies, automatically pausing if rates go stale or
+                diverge beyond 5%.
               </p>
             </div>
 
-            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
+            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-6">
               <Split className="h-5 w-5 text-[var(--accent)]" />
-              <h3 className="mt-4 text-[16px] font-semibold text-[var(--text-primary)]">
+              <h3 className="mt-4 text-[17px] font-semibold text-[var(--text-primary)]">
                 Unstoppable Escrow Splits
               </h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                If a partner&apos;s wallet isn&apos;t ready to receive funds,
-                their share is safely held in escrow for them to claim—your
-                customer&apos;s payment still completes.
-              </p>
-            </div>
-
-            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-              <RefreshCw className="h-5 w-5 text-[var(--accent)]" />
-              <h3 className="mt-4 text-[16px] font-semibold text-[var(--text-primary)]">
-                Zero-Downtime Upgrades
-              </h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                Security improvements roll out across every merchant treasury at
-                once without migrating balances or changing deposit addresses.
-              </p>
-            </div>
-
-            <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
-              <Lock className="h-5 w-5 text-[var(--accent)]" />
-              <h3 className="mt-4 text-[16px] font-semibold text-[var(--text-primary)]">
-                Quantum-Safe Protection
-              </h3>
-              <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-                Optional next-generation post-quantum cryptographic approval
-                protects critical treasury split rules against future threats.
+              <p className="mt-2 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                If a partner&apos;s wallet isn&apos;t ready to receive an asset
+                yet, their share is safely held in claimable on-chain escrow—your
+                customer&apos;s payment still completes without reverting.
               </p>
             </div>
           </div>
 
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-5 py-4">
-            <div className="flex items-center gap-3 text-[13px] text-[var(--text-secondary)]">
-              <Zap className="h-4 w-4 shrink-0 text-[var(--accent)]" />
-              <span>
-                Want to inspect live on-chain transactions, oracle feeds, and
-                cryptographic proofs?
+          {/* Collapsible Under the Hood — Deep 2026 Stellar Protocol Architecture */}
+          <details className="group mt-6 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-3 px-5 py-4 text-[14px] font-semibold text-[var(--text-primary)]">
+              <span className="flex items-center gap-2.5">
+                <Zap className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+                <span>
+                  Under the hood — Built on Stellar&apos;s 2026 Protocol 28 &amp; 30 Stack
+                </span>
               </span>
+              <span className="text-[12.5px] font-medium text-[var(--accent)]">
+                Inspect architecture
+              </span>
+            </summary>
+
+            <div className="border-t border-[var(--border-hairline)] px-5 pb-5 pt-4">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <RefreshCw className="h-4 w-4 text-[var(--accent)]" />
+                  <h4 className="mt-2.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                    Zero-Downtime Fleet Upgrades (CAP-85 &amp; CAP-86)
+                  </h4>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                    Shared executable beacons upgrade every merchant treasury in
+                    one transaction while sparse-map storage preserves existing
+                    records without migration.
+                  </p>
+                </div>
+
+                <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <Lock className="h-4 w-4 text-[var(--accent)]" />
+                  <h4 className="mt-2.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                    Optional Quantum-Safe Policy Locks (CAP-87)
+                  </h4>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                    Treasuries can opt into NIST FIPS 204 ML-DSA-65 verification
+                    for split-rule updates, verified natively on Stellar Protocol
+                    30.
+                  </p>
+                </div>
+
+                <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-4">
+                  <Globe className="h-4 w-4 text-[var(--accent)]" />
+                  <h4 className="mt-2.5 text-[14px] font-semibold text-[var(--text-primary)]">
+                    Oracle Chaos Lab &amp; CCTP V2 Adapter
+                  </h4>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
+                    Isolated circuit-breaker testing (<span className="font-mono-code text-[11px]">CHAOS_XLM</span>)
+                    plus a deployed, unit-tested Circle CCTP Domain 27 receiver
+                    ready for cross-chain USDC burns.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-[13px]">
+                <span className="text-[var(--text-secondary)]">
+                  Explore live Testnet contract proofs, fuzzing targets, and
+                  protocol security controls.
+                </span>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Link
+                    href="/dashboard/security"
+                    className="inline-flex items-center gap-1 font-semibold text-[var(--accent)] hover:underline"
+                  >
+                    <span>Security Controls</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                  <Link
+                    href="/whitepaper"
+                    className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)] hover:text-[var(--accent)]"
+                  >
+                    <span>Read Whitepaper</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
             </div>
-            <Link
-              href="/dashboard/security"
-              className="flex items-center gap-1.5 text-[13px] font-semibold text-[var(--accent)] hover:underline"
-            >
-              <span>Inspect in Dashboard</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          </details>
         </section>
 
         {/* 6. OPTICAL STEPPED PRISM CLOSING BANNER */}
