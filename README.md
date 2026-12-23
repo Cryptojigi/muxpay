@@ -3,6 +3,7 @@
 **Memo-free virtual deposit accounts on Stellar Protocol 30 (`CAP-84` `W…` addresses) with automatic on-chain payout splits, Rail B direct-transfer auto-reconciliation, and HMAC-SHA256 signed webhooks.**
 
 > Submitted for **Stellar Hacks: Full Orbit (The 2026 Year in Review Hackathon)**  
+> Live Hosted Backend API: **[`https://muxpay-api.140-238-84-124.sslip.io/health`](https://muxpay-api.140-238-84-124.sslip.io/health)**  
 > Full technical & economic specification: **[docs/WHITEPAPER.md](./docs/WHITEPAPER.md)** (also rendered in-app at `/whitepaper` and `/docs`).
 
 ![MuxPay Landing Hero](./docs/screenshots/landing-light.png)
@@ -116,9 +117,23 @@ cargo clippy --workspace --all-targets -- -D warnings  # 0 warnings; unsafe/unwr
 cp apps/api/.env.example apps/api/.env
 npm run dev:api
 
-# 4. Optional: Run 4 cargo-fuzz targets (Linux / Oracle VM)
+# 4. Optional: Run 4 cargo-fuzz targets (Linux / WSL)
 bash scripts/oracle-vm-fuzz.sh 60
 ```
+
+### Verified `cargo-fuzz` Security Results (`8,156,205` Runs · `0` Crashes)
+
+Executed via `bash scripts/oracle-vm-fuzz.sh 60` (`rustc 1.103.0-nightly`, `cargo-fuzz 0.13.2`, `libFuzzer`, `60s` per target):
+
+| Fuzz Target | Executions | Speed | Coverage (`cov` / `ft`) | Invariant Verified | Crashes |
+| :--- | :---: | :---: | :---: | :--- | :---: |
+| `fuzz_cctp_hookdata_parser` | **2,825,777** | 46,324 /s | 47 / 48 | Arbitrary CCTP `BurnMessageV2` + `MUXPAY01` bytes never panic | **0** |
+| `fuzz_strkey_validator` | **4,990,139** | 81,805 /s | 115 / 172 | Arbitrary bytes never panic; all `W…` CAP-84 StrKeys round-trip losslessly | **0** |
+| `fuzz_split_math` | **163,694** | 2,683 /s | 1,153 / 2,889 | Exact penny conservation (`sum(payouts) == gross`, non-negative legs) across 1–8 recipients | **0** |
+| `fuzz_oracle_aggregator` | **176,595** | 2,895 /s | 987 / 2,446 | Median strictly within `[min, max]` and `deviation_bps` overflow-safe across 1–8 feeds | **0** |
+| **Total** | **8,156,205** | — | — | **All 4 parsers & math invariants held** | **0** |
+
+*Cross-machine reproducible Wasm build verified across Oracle Linux VM and WSL (`muxpay_cctp_adapter.wasm` SHA-256 `922c58f7f5d686974f28b739131412bbb82c36dae016c914f7a55f2a135634de`).*
 
 ---
 

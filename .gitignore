@@ -3,6 +3,7 @@
 /fuzz/target
 /fuzz/artifacts
 /fuzz/corpus
+/fuzz/Cargo.lock
 **/test_snapshots/
 live-smoke.env
 **/*.wasm
