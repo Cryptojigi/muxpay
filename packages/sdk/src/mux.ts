@@ -105,3 +105,123 @@ export function inspectVirtualAddress(wAddress: string): DecodedMuxedContract {
 export function isValidVirtualAddress(wAddress: string): boolean {
   return StrKey.isValidMuxedContract(wAddress);
 }
+
+/** Minimal shape of a Soroban RPC `getEvents` / `queryEvents` (`xdrFormat: "json"`) event. */
+export interface SacTransferEventInput {
+  id?: string;
+  ledger?: number;
+  ledgerClosedAt?: string;
+  txHash?: string;
+  contractId?: string;
+  topicJson?: unknown[];
+  valueJson?: unknown;
+}
+
+/** Structured CAP-84 Rail B direct deposit decoded from a live Stellar Asset Contract `transfer` event. */
+export interface DecodedSacDeposit {
+  treasury: string;
+  from: string;
+  assetContractId: string;
+  assetLabel: string;
+  amount: bigint;
+  muxId: DecodedMuxId;
+  wAddress: string;
+  txHash: string;
+  eventId: string;
+  ledger: number;
+  ledgerClosedAt: string;
+}
+
+function parseScJsonI128(val: unknown): bigint | null {
+  if (typeof val === "bigint") return val;
+  if (typeof val === "number" && Number.isFinite(val)) return BigInt(Math.trunc(val));
+  if (typeof val === "string" && /^-?\d+$/.test(val)) return BigInt(val);
+  if (val && typeof val === "object") {
+    const rec = val as Record<string, unknown>;
+    if ("i128" in rec) {
+      const inner = rec.i128;
+      if (typeof inner === "string" && /^-?\d+$/.test(inner)) return BigInt(inner);
+      if (inner && typeof inner === "object") {
+        const hl = inner as { hi?: string | number; lo?: string | number };
+        if (hl.hi !== undefined && hl.lo !== undefined) {
+          return (BigInt(hl.hi) << 64n) + BigInt.asUintN(64, BigInt(hl.lo));
+        }
+      }
+    }
+  }
+  return null;
+}
+
+function parseScJsonU64(val: unknown): bigint | null {
+  if (typeof val === "bigint") return val >= 0n ? val : null;
+  if (typeof val === "number" && Number.isInteger(val) && val >= 0) return BigInt(val);
+  if (typeof val === "string" && /^\d+$/.test(val)) return BigInt(val);
+  if (val && typeof val === "object" && "u64" in val) {
+    const inner = (val as { u64: unknown }).u64;
+    if (typeof inner === "string" && /^\d+$/.test(inner)) return BigInt(inner);
+    if (typeof inner === "number" && Number.isInteger(inner) && inner >= 0) return BigInt(inner);
+  }
+  return null;
+}
+
+/**
+ * Decode a Protocol 30 Stellar Asset Contract `transfer` event (`xdrFormat: "json"`)
+ * sent directly to a CAP-84 `W...` virtual deposit address (Rail B).
+ *
+ * Returns `null` if the event is not a SAC `transfer` to a `C...` contract carrying
+ * a valid MuxPay bit-packed `to_muxed_id`.
+ */
+export function decodeSacDepositEvent(event: SacTransferEventInput): DecodedSacDeposit | null {
+  const topics = event.topicJson;
+  if (!Array.isArray(topics) || topics.length < 3) return null;
+
+  const t0 = topics[0] as { symbol?: string } | undefined;
+  const t1 = topics[1] as { address?: string } | undefined;
+  const t2 = topics[2] as { address?: string } | undefined;
+  const t3 = topics[3] as { string?: string; symbol?: string } | undefined;
+
+  if (t0?.symbol !== "transfer") return null;
+  if (!t1?.address || !t2?.address) return null;
+  if (!StrKey.isValidContract(t2.address)) return null;
+
+  const valObj = event.valueJson as
+    | { map?: Array<{ key?: { symbol?: string }; val?: unknown }> }
+    | null
+    | undefined;
+  if (!valObj || !Array.isArray(valObj.map)) return null;
+
+  let amount: bigint | null = null;
+  let rawMuxId: bigint | null = null;
+  for (const entry of valObj.map) {
+    const key = entry?.key?.symbol;
+    if (key === "amount") amount = parseScJsonI128(entry.val);
+    if (key === "to_muxed_id") rawMuxId = parseScJsonU64(entry.val);
+  }
+
+  if (amount === null || amount <= 0n || rawMuxId === null) return null;
+
+  let muxId: DecodedMuxId;
+  try {
+    muxId = decodeMuxId(rawMuxId);
+  } catch {
+    return null;
+  }
+
+  const wAddress = encodeMuxedContractAddress(t2.address, rawMuxId.toString());
+  const rawLabel = t3?.string ?? t3?.symbol ?? "SAC";
+  const assetLabel = rawLabel === "native" ? "XLM" : rawLabel.split(":")[0] || rawLabel;
+
+  return {
+    treasury: t2.address,
+    from: t1.address,
+    assetContractId: event.contractId ?? "",
+    assetLabel,
+    amount,
+    muxId,
+    wAddress,
+    txHash: event.txHash ?? "",
+    eventId: event.id ?? "",
+    ledger: event.ledger ?? 0,
+    ledgerClosedAt: event.ledgerClosedAt ?? "",
+  };
+}

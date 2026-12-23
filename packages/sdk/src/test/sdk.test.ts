@@ -4,6 +4,7 @@ import { StrKey } from "@stellar/stellar-sdk";
 import {
   MuxKind,
   createVirtualAddress,
+  decodeSacDepositEvent,
   inspectVirtualAddress,
   encodeMuxId,
   decodeMuxId,
@@ -18,6 +19,8 @@ import {
   ML_DSA_65_PUBLIC_KEY_BYTES,
   ML_DSA_65_SIGNATURE_BYTES,
   STELLAR_TESTNET,
+  signWebhookPayload,
+  verifyWebhookSignature,
 } from "../index.js";
 
 test("CAP-84 W... Muxed Contract encoding & bit-packed MuxId round-trip", () => {
@@ -80,6 +83,86 @@ test("CAP-87 NIST FIPS 204 ML-DSA-65 keygen, context-bound sign, and verify", ()
   // Wrong context MUST fail verification
   assert.equal(
     verifyMlDsa65PolicyPayload(payload, sig, kp.publicKey, new TextEncoder().encode("WRONG_CTX")),
+    false
+  );
+});
+
+test("CAP-84 Rail B SAC transfer event decoder parses real Protocol 30 Testnet event (Ledger #6403524)", () => {
+  // Exact RPC xdrFormat:"json" event from live Testnet tx c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff
+  const realEvent = {
+    id: "0027502926159323136-0000000000",
+    ledger: 6403524,
+    ledgerClosedAt: "2026-12-23T15:54:38Z",
+    txHash: "c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff",
+    contractId: "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+    topicJson: [
+      { symbol: "transfer" },
+      { address: "GAVJYC3LVL7ZFJECYWDNPNKTXGKHURNOFHJWMZFSBXOKH7R5NWXEX37N" },
+      { address: "CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ" },
+      { string: "native" },
+    ],
+    valueJson: {
+      map: [
+        { key: { symbol: "amount" }, val: { i128: "30000000" } },
+        { key: { symbol: "to_muxed_id" }, val: { u64: "1153202979583558633" } },
+      ],
+    },
+  };
+
+  const decoded = decodeSacDepositEvent(realEvent);
+  assert.ok(decoded !== null);
+  assert.equal(decoded.treasury, "CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ");
+  assert.equal(decoded.assetLabel, "XLM");
+  assert.equal(decoded.amount, 30_000_000n);
+  assert.equal(decoded.muxId.kind, MuxKind.VirtualAccount);
+  assert.equal(decoded.muxId.splitRuleId, 1);
+  assert.equal(decoded.muxId.entityId, 1001n);
+  assert.equal(
+    decoded.wAddress,
+    "WBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEEEABAAAAAAAD5H2OO"
+  );
+
+  // Plain non-muxed transfer (no to_muxed_id) MUST return null
+  const nonMuxed = decodeSacDepositEvent({
+    ...realEvent,
+    valueJson: { i128: "30000000" },
+  });
+  assert.equal(nonMuxed, null);
+});
+
+test("Webhook HMAC-SHA256 signing & constant-time verification rejects tampered or expired payloads", async () => {
+  const secret = "whsec_unit_test_secret_0123456789abcdef";
+  const body = JSON.stringify({ id: "evt_1", type: "payment.settled", amount: "30000000" });
+  const ts = 1_798_041_500;
+
+  const header = await signWebhookPayload(body, secret, ts);
+  assert.match(header, /^t=\d+,v1=[0-9a-f]{64}$/);
+
+  // Valid within 5-minute window
+  assert.equal(
+    await verifyWebhookSignature(body, header, secret, { nowUnixSeconds: ts + 60 }),
+    true
+  );
+
+  // Tampered body MUST fail
+  assert.equal(
+    await verifyWebhookSignature(body.replace("30000000", "99999999"), header, secret, {
+      nowUnixSeconds: ts + 60,
+    }),
+    false
+  );
+
+  // Wrong secret MUST fail
+  assert.equal(
+    await verifyWebhookSignature(body, header, "whsec_wrong_secret", {
+      nowUnixSeconds: ts + 60,
+    }),
+    false
+  );
+
+  // Expired (> 300s) MUST fail
+  assert.equal(
+    await verifyWebhookSignature(body, header, secret, { nowUnixSeconds: ts + 301 }),
     false
   );
 });
