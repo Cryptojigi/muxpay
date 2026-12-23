@@ -21,6 +21,7 @@ import {
   Split,
   Sun,
   Wallet,
+  Webhook,
   X,
 } from "lucide-react";
 import { MuxPayMark } from "@/components/MuxPayMark";
@@ -53,7 +54,11 @@ const PROTECTION_NAV: NavItem[] = [
   { href: "/dashboard/security", label: "Security & Upgrades", icon: Lock },
 ];
 
-const ALL_NAV = [...OPERATIONS_NAV, ...PROTECTION_NAV];
+const DEVELOPERS_NAV: NavItem[] = [
+  { href: "/dashboard/webhooks", label: "Webhooks & SDK", icon: Webhook },
+];
+
+const ALL_NAV = [...OPERATIONS_NAV, ...PROTECTION_NAV, ...DEVELOPERS_NAV];
 
 export default function DashboardLayout({
   children,
@@ -180,6 +185,32 @@ export default function DashboardLayout({
             </p>
             <nav className="space-y-1">
               {PROTECTION_NAV.map(({ href, label, icon: Icon }) => {
+                const active = pathname?.startsWith(href);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={onNavigate}
+                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                      active
+                        ? "bg-[var(--accent-bg)] text-[var(--accent)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div>
+            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+              Developers
+            </p>
+            <nav className="space-y-1">
+              {DEVELOPERS_NAV.map(({ href, label, icon: Icon }) => {
                 const active = pathname?.startsWith(href);
                 return (
                   <Link
