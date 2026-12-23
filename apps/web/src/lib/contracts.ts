@@ -13,6 +13,7 @@ import {
   STELLAR_TESTNET,
   createVirtualAddress,
   decodeMuxId,
+  decodeSacDepositEvent,
 } from "@muxpay/sdk";
 
 const DEMO_TREASURY_DEFAULT =
@@ -55,8 +56,32 @@ export const MUXPAY_CONFIG = {
 
 export const VERIFIED_TESTNET_TXS = [
   {
+    id: "railb_transfer",
+    label: "Plain CLI XLM Transfer directly to W… Virtual Account #1001 (Zero Memo, No Checkout)",
+    protocol: "Protocol 30 · CAP-84 Direct",
+    hash: "c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff",
+  },
+  {
+    id: "railb_reconcile",
+    label: "Auto-Reconcile & Split of Direct W… Deposit (3 XLM → 2.40 / 0.45 / 0.15)",
+    protocol: "Rail B · Non-Owner Reconciler",
+    hash: "57250f59aa4906469a04b7c392d9989ba562557e4d9f0c5bace12281b8567e61",
+  },
+  {
+    id: "railb_set_reconciler",
+    label: "Dedicated Non-Owner Reconciler Appointed on Demo Treasury",
+    protocol: "Access Control · Least Privilege",
+    hash: "b838607c3c19a006e23e7eb1a89cd212ffdaa30f1cfa0bb8ec4249693887ef14",
+  },
+  {
+    id: "varial_checkout",
+    label: "Live Varial Browser Checkout (5 XLM CAP-84 Virtual Account 3-Way Split)",
+    protocol: "Protocol 30 · Hosted Checkout",
+    hash: "91489d96137a0e257af57d3946636262a5b701e749c29e6aa405759775dfc973",
+  },
+  {
     id: "cap84",
-    label: "CAP-84 W... Atomic 3-Way Split (10 XLM → 8.5 / 1.0 / 0.5)",
+    label: "CAP-84 W… Atomic 3-Way Split (10 XLM → 8.5 / 1.0 / 0.5)",
     protocol: "Protocol 30 · CAP-84",
     hash: "5e172e838850777a134c4ddb4fe65c25d16b519e19bd51cf7ef3aab494a5e4e0",
   },
@@ -80,7 +105,7 @@ export const VERIFIED_TESTNET_TXS = [
   },
   {
     id: "cctp",
-    label: "MuxPayCctpAdapter Deployed (Circle CCTP Domain 27)",
+    label: "MuxPayCctpAdapter Deployed (Circle CCTP Domain 27 — Prepared & Unit-Tested)",
     protocol: "Circle CCTP V2",
     hash: "191255e1f9a9e5e9c60157925056c2848742d4a8ee0b4224dade4b9b157ae5a0",
   },
@@ -364,6 +389,8 @@ export async function fetchClaimableEscrow(
 export interface LivePaymentEvent {
   id: string;
   txHash: string;
+  /** For Rail B direct W... transfers that have been auto-reconciled, the on-chain split tx hash. */
+  splitTxHash?: string;
   ledger: number;
   closedAt: string;
   assetCode: "XLM" | "USDC" | "TOKEN";
@@ -373,6 +400,9 @@ export interface LivePaymentEvent {
   entityId: string;
   kindLabel: string;
   rail: string;
+  sourceLabel: "Direct transfer" | "Hosted checkout";
+  statusLabel: "Detected → Split" | "Detected" | "Settled";
+  escrowedLegs: number;
 }
 
 type JsonScVal = {
@@ -381,6 +411,8 @@ type JsonScVal = {
   u32?: number;
   i128?: string | number;
   address?: string;
+  bytes?: string;
+  string?: string;
   map?: Array<{ key: JsonScVal; val: JsonScVal }>;
 };
 
@@ -391,11 +423,27 @@ const KIND_SHORT: Record<MuxKind, string> = {
   [MuxKind.CctpRoute]: "CCTP Route",
 };
 
-/** Query live `muxed_settled` payment events for a treasury directly from Stellar Testnet RPC. */
+async function sha256HexBrowser(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Query live payments for a treasury directly from Stellar Protocol 30 Testnet RPC:
+ * - Rail A (`muxed_settled` via Hosted Checkout)
+ * - Rail B (topic-filtered SAC `transfer` directly to a `W...` address, matched with
+ *   `direct_deposit_reconciled` via deterministic `sha256(txHash:eventId)` `tx_ref`).
+ */
 export async function fetchLiveTreasuryPayments(
   treasuryId: string,
   latestLedger: number
 ): Promise<LivePaymentEvent[]> {
+  const topicTransfer = xdr.ScVal.scvSymbol("transfer").toXDR("base64");
+  const topicToTreasury = Address.fromString(treasuryId).toScVal().toXDR("base64");
+
   const queryWindow = async (startLedger: number) => {
     const res = await fetch(MUXPAY_CONFIG.rpcUrl, {
       method: "POST",
@@ -406,8 +454,15 @@ export async function fetchLiveTreasuryPayments(
         method: "getEvents",
         params: {
           startLedger,
-          filters: [{ type: "contract", contractIds: [treasuryId] }],
-          pagination: { limit: 50 },
+          filters: [
+            { type: "contract", contractIds: [treasuryId] },
+            {
+              type: "contract",
+              contractIds: [MUXPAY_CONFIG.xlmSacId, MUXPAY_CONFIG.usdcSacId],
+              topics: [[topicTransfer, "*", topicToTreasury, "*"]],
+            },
+          ],
+          pagination: { limit: 100 },
           xdrFormat: "json",
         },
       }),
@@ -418,6 +473,7 @@ export async function fetchLiveTreasuryPayments(
           id: string;
           ledger: number;
           ledgerClosedAt: string;
+          contractId?: string;
           txHash?: string;
           topicJson?: JsonScVal[];
           valueJson?: JsonScVal;
@@ -440,23 +496,101 @@ export async function fetchLiveTreasuryPayments(
   }
 
   const events = json.result?.events ?? [];
-  const parsed: LivePaymentEvent[] = [];
+
+  // Map reconciled `tx_ref` hex -> split transaction details
+  const reconciledByTxRef = new Map<
+    string,
+    { txHash: string; ledger: number; escrowedLegs: number }
+  >();
+  const reconciledTxHashes = new Set<string>();
 
   for (const ev of events) {
+    if (ev.contractId !== treasuryId) continue;
+    const topic0 = ev.topicJson?.[0]?.symbol;
+    if (topic0 === "direct_deposit_reconciled") {
+      const entries = ev.valueJson?.map ?? [];
+      const txRefHex = entries
+        .find((e) => e.key.symbol === "tx_ref")
+        ?.val?.bytes?.toLowerCase();
+      if (txRefHex && ev.txHash) {
+        reconciledByTxRef.set(txRefHex, {
+          txHash: ev.txHash,
+          ledger: ev.ledger,
+          escrowedLegs: 0,
+        });
+        reconciledTxHashes.add(ev.txHash);
+      }
+    }
+  }
+
+  const parsed: LivePaymentEvent[] = [];
+
+  // 1. Parse Rail B direct SAC transfers carrying `to_muxed_id`
+  const matchedReconcileTxs = new Set<string>();
+  for (const ev of events) {
+    if (
+      ev.contractId !== MUXPAY_CONFIG.xlmSacId &&
+      ev.contractId !== MUXPAY_CONFIG.usdcSacId
+    ) {
+      continue;
+    }
+    const decoded = decodeSacDepositEvent(ev);
+    if (!decoded || decoded.treasury !== treasuryId) continue;
+
+    const txRefHex = await sha256HexBrowser(`${decoded.txHash}:${decoded.eventId}`);
+    const splitMatch = reconciledByTxRef.get(txRefHex);
+    if (splitMatch) {
+      matchedReconcileTxs.add(splitMatch.txHash);
+    }
+
+    const assetCode: "XLM" | "USDC" | "TOKEN" =
+      decoded.assetContractId === MUXPAY_CONFIG.xlmSacId
+        ? "XLM"
+        : decoded.assetContractId === MUXPAY_CONFIG.usdcSacId
+          ? "USDC"
+          : "TOKEN";
+
+    parsed.push({
+      id: ev.id,
+      txHash: decoded.txHash,
+      splitTxHash: splitMatch?.txHash,
+      ledger: decoded.ledger,
+      closedAt: decoded.ledgerClosedAt,
+      assetCode,
+      grossAmount: Number(decoded.amount) / 1e7,
+      payer: decoded.from,
+      splitRuleId: decoded.muxId.splitRuleId,
+      entityId: decoded.muxId.entityId.toString(),
+      kindLabel: KIND_SHORT[decoded.muxId.kind] ?? "Account",
+      rail: "DIRECT",
+      sourceLabel: "Direct transfer",
+      statusLabel: splitMatch ? "Detected → Split" : "Detected",
+      escrowedLegs: splitMatch?.escrowedLegs ?? 0,
+    });
+  }
+
+  // 2. Parse Treasury `muxed_settled` events (Rail A Hosted Checkout + any Rail B whose raw transfer fell outside window)
+  for (const ev of events) {
+    if (ev.contractId !== treasuryId) continue;
     const topic0 = ev.topicJson?.[0]?.symbol;
     if (topic0 !== "muxed_settled") continue;
 
-    const muxRawStr = ev.topicJson?.[1]?.u64;
-    const assetAddr = ev.topicJson?.[2]?.address ?? "";
     const entries = ev.valueJson?.map ?? [];
-
     const getVal = (k: string) =>
       entries.find((e) => e.key.symbol === k)?.val;
 
+    const rail = getVal("rail")?.symbol ?? "ATOMIC";
+    if (rail === "DIRECT" && ev.txHash && matchedReconcileTxs.has(ev.txHash)) {
+      // Already merged into the Rail B direct-transfer row with both tx hashes
+      continue;
+    }
+
+    const muxRawStr = ev.topicJson?.[1]?.u64;
+    const assetAddr = ev.topicJson?.[2]?.address ?? "";
     const grossStroops = Number(getVal("gross_amount")?.i128 ?? 0);
     const payer = getVal("payer")?.address ?? "Unknown";
     const splitRuleId = Number(getVal("split_rule_id")?.u32 ?? 0);
-    const rail = getVal("rail")?.symbol ?? "ATOMIC";
+    const escrowedLegs = Number(getVal("escrowed_legs")?.u32 ?? 0);
 
     let entityId = "0";
     let kindLabel = "Account";
@@ -477,6 +611,8 @@ export async function fetchLiveTreasuryPayments(
           ? "USDC"
           : "TOKEN";
 
+    const isDirect = rail === "DIRECT" || (ev.txHash ? reconciledTxHashes.has(ev.txHash) : false);
+
     parsed.push({
       id: ev.id,
       txHash: ev.txHash ?? "",
@@ -489,8 +625,11 @@ export async function fetchLiveTreasuryPayments(
       entityId,
       kindLabel,
       rail,
+      sourceLabel: isDirect ? "Direct transfer" : "Hosted checkout",
+      statusLabel: isDirect ? "Detected → Split" : "Settled",
+      escrowedLegs,
     });
   }
 
-  return parsed.reverse();
+  return parsed.sort((a, b) => b.ledger - a.ledger);
 }

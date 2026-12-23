@@ -9,6 +9,7 @@ import {
   BookOpen,
   CheckCircle2,
   CreditCard,
+  Download,
   Loader2,
   Lock,
   RefreshCw,
@@ -384,7 +385,7 @@ export default function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* Live Incoming Payments Feed (Real Stellar RPC getEvents) */}
+      {/* Live Incoming Payments Feed (Real Stellar RPC getEvents — Rail A + Rail B) */}
       <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -392,35 +393,97 @@ export default function DashboardOverviewPage() {
               Live Incoming Payments
             </h3>
             <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
-              Real-time on-chain receipts for{" "}
+              Real-time Hosted Checkout and Direct{" "}
+              <span className="font-mono-code text-[12px]">W…</span> transfer
+              receipts for{" "}
               <span className="font-mono-code text-[12px] text-[var(--text-primary)]">
                 {shortAddr(activeTreasuryId, 6, 5)}
               </span>{" "}
-              streamed straight from Stellar Testnet.
+              (public Testnet RPC retains ~7 days).
             </p>
           </div>
-          <button
-            type="button"
-            disabled={loadingFeed}
-            onClick={() => void loadAllLive(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-[12.5px] font-medium hover:border-[var(--border-strong)] disabled:opacity-50"
-          >
-            <RefreshCw
-              className={`h-3.5 w-3.5 ${loadingFeed ? "animate-spin" : ""}`}
-            />
-            <span>Refresh</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={payments.length === 0}
+              onClick={() => {
+                const csvEscape = (v: unknown) => {
+                  const s = String(v ?? "");
+                  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+                };
+                const header = [
+                  "timestamp_utc",
+                  "ledger",
+                  "source",
+                  "status",
+                  "account_type",
+                  "account_id",
+                  "split_rule_id",
+                  "asset",
+                  "amount",
+                  "escrowed_legs",
+                  "payer",
+                  "deposit_tx_hash",
+                  "split_tx_hash",
+                  "explorer_url",
+                ];
+                const rows = payments.map((p) => [
+                  p.closedAt,
+                  p.ledger,
+                  p.sourceLabel,
+                  p.statusLabel,
+                  p.kindLabel,
+                  p.entityId,
+                  p.splitRuleId,
+                  p.assetCode,
+                  p.grossAmount.toFixed(7),
+                  p.escrowedLegs,
+                  p.payer,
+                  p.txHash,
+                  p.splitTxHash ?? "",
+                  stellarExpertTxUrl(p.splitTxHash || p.txHash),
+                ]);
+                const csv = [header, ...rows]
+                  .map((r) => r.map(csvEscape).join(","))
+                  .join("\r\n");
+                const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `muxpay-settlements-${shortAddr(activeTreasuryId, 5, 4).replace("…", "-")}-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+                notify({
+                  kind: "success",
+                  title: "CSV exported",
+                  message: `Downloaded ${payments.length} on-chain settlement row(s).`,
+                });
+              }}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-[12.5px] font-medium hover:border-[var(--border-strong)] disabled:opacity-40"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV</span>
+            </button>
+            <button
+              type="button"
+              disabled={loadingFeed}
+              onClick={() => void loadAllLive(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-1.5 text-[12.5px] font-medium hover:border-[var(--border-strong)] disabled:opacity-50"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loadingFeed ? "animate-spin" : ""}`}
+              />
+              <span>Refresh</span>
+            </button>
+          </div>
         </div>
 
         {payments.length > 0 ? (
           <div className="mt-5 divide-y divide-[var(--border-hairline)]">
             {payments.map((p) => (
-              <a
+              <div
                 key={p.id}
-                href={stellarExpertTxUrl(p.txHash)}
-                target="_blank"
-                rel="noreferrer"
-                className="group flex flex-col justify-between gap-2 py-3.5 transition-opacity hover:opacity-85 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-2.5 py-3.5 sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 items-start gap-3">
                   <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--accent-bg)] text-[var(--accent)]">
@@ -433,6 +496,12 @@ export default function DashboardOverviewPage() {
                       </span>
                       <span>
                         · {p.kindLabel} #{p.entityId}
+                      </span>
+                      <span className="rounded-md border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                        {p.sourceLabel}
+                      </span>
+                      <span className="text-[11.5px] font-medium text-[var(--accent)]">
+                        {p.statusLabel}
                       </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-muted)]">
@@ -450,11 +519,29 @@ export default function DashboardOverviewPage() {
                   </div>
                 </div>
 
-                <span className="inline-flex shrink-0 items-center gap-1 pl-11 text-[12px] font-medium text-[var(--accent)] sm:pl-0">
-                  <span>Receipt</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </span>
-              </a>
+                <div className="flex shrink-0 flex-wrap items-center gap-3 pl-11 sm:pl-0">
+                  <a
+                    href={stellarExpertTxUrl(p.txHash)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--accent)] hover:underline"
+                  >
+                    <span>{p.splitTxHash ? "Transfer Tx" : "Receipt"}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                  {p.splitTxHash && (
+                    <a
+                      href={stellarExpertTxUrl(p.splitTxHash)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[12px] font-medium text-[var(--text-primary)] hover:text-[var(--accent)] hover:underline"
+                    >
+                      <span>Split Tx</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </a>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         ) : (

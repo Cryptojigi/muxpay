@@ -25,6 +25,7 @@ interface WalletContextValue {
   disconnect: () => void;
   fundFriendbot: () => Promise<string>;
   signTransaction: (txXdr: string) => Promise<string>;
+  signMessage: (message: string) => Promise<string>;
 }
 
 const WalletContext = createContext<WalletContextValue>({
@@ -35,6 +36,7 @@ const WalletContext = createContext<WalletContextValue>({
   disconnect: () => {},
   fundFriendbot: async () => "",
   signTransaction: async () => "",
+  signMessage: async () => "",
 });
 
 export function WalletProvider({ children }: { children: React.ReactNode }) {
@@ -173,6 +175,29 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     [address, ensureKit]
   );
 
+  const signMessage = useCallback(
+    async (message: string) => {
+      if (!address) {
+        throw new Error("Connect your Stellar wallet before signing.");
+      }
+      const StellarWalletsKit = await ensureKit(savedWalletIdRef.current);
+      try {
+        void StellarWalletsKit.selectedModule;
+      } catch {
+        StellarWalletsKit.setWallet(savedWalletIdRef.current || "varial");
+      }
+      const { signedMessage } = await StellarWalletsKit.signMessage(message, {
+        address,
+        networkPassphrase: MUXPAY_CONFIG.networkPassphrase,
+      });
+      if (!signedMessage) {
+        throw new Error("Wallet did not return a signed message.");
+      }
+      return signedMessage;
+    },
+    [address, ensureKit]
+  );
+
   return (
     <WalletContext.Provider
       value={{
@@ -183,6 +208,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         disconnect,
         fundFriendbot,
         signTransaction,
+        signMessage,
       }}
     >
       {children}
