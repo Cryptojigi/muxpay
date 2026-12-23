@@ -416,21 +416,21 @@ export class HybridEventIndexer {
             treasuryId = decoded.treasury;
           } else {
             const firstTopic = (ev.topicJson?.[0] as { symbol?: string } | undefined)?.symbol;
-            if (firstTopic === "muxed_settled" || firstTopic === "direct_deposit_reconciled") {
+            const secondTopic = ev.topicJson?.[1] as { u64?: string | number } | undefined;
+            const thirdTopic = ev.topicJson?.[2] as
+              | { address?: string; bytes?: string }
+              | undefined;
+            if (firstTopic === "muxed_settled") {
               const fields = parseScMapValue(ev.valueJson);
-              const muxTopic = (ev.topicJson?.[1] as { u64?: string | number } | undefined)?.u64;
+              const railSym = String(fields.rail ?? "ATOMIC");
               settlement = {
-                rail:
-                  firstTopic === "direct_deposit_reconciled"
-                    ? "direct_w_transfer"
-                    : "hosted_checkout",
+                rail: railSym === "DIRECT" ? "direct_w_transfer" : "hosted_checkout",
                 treasury: contractId,
-                muxIdRaw: String(fields.mux_id ?? muxTopic ?? "0"),
+                muxIdRaw: String(secondTopic?.u64 ?? fields.mux_id ?? "0"),
                 splitRuleId: Number(fields.split_rule_id ?? 0),
-                assetContractId: String(fields.asset ?? ""),
+                assetContractId: String(thirdTopic?.address ?? fields.asset ?? ""),
                 grossAmount: String(fields.gross_amount ?? fields.amount ?? "0"),
                 escrowedLegs: Number(fields.escrowed_legs ?? 0),
-                txRefHex: fields.tx_ref ? String(fields.tx_ref) : undefined,
               };
               eventKind = "settlement";
               treasuryId = contractId;

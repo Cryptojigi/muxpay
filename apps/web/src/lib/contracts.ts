@@ -509,9 +509,10 @@ export async function fetchLiveTreasuryPayments(
     const topic0 = ev.topicJson?.[0]?.symbol;
     if (topic0 === "direct_deposit_reconciled") {
       const entries = ev.valueJson?.map ?? [];
-      const txRefHex = entries
-        .find((e) => e.key.symbol === "tx_ref")
-        ?.val?.bytes?.toLowerCase();
+      const txRefHex = (
+        ev.topicJson?.[2]?.bytes ??
+        entries.find((e) => e.key.symbol === "tx_ref")?.val?.bytes
+      )?.toLowerCase();
       if (txRefHex && ev.txHash) {
         reconciledByTxRef.set(txRefHex, {
           txHash: ev.txHash,
