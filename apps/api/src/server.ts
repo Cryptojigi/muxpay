@@ -4,12 +4,28 @@ import { inspectAssetSafety } from "./horizon.js";
 import { HybridEventIndexer } from "./indexer.js";
 import { CircleIrisWorker } from "./iris.js";
 import { getLiveOracleSnapshots } from "./oracles.js";
+import { AutoReconciler } from "./reconciler.js";
 import { FeeSponsorRelayer } from "./relayer.js";
+import { WebhookDispatcher } from "./webhooks.js";
 
 const cfg = loadConfig();
 const indexer = new HybridEventIndexer(cfg);
+const reconciler = new AutoReconciler(cfg);
+const webhooks = new WebhookDispatcher(cfg);
 const irisWorker = new CircleIrisWorker(cfg);
 const relayer = new FeeSponsorRelayer(cfg);
+
+// Wire live indexed events into Rail B Auto-Reconciler and Signed Webhook Dispatcher
+indexer.subscribe((evt) => {
+  if (evt.eventKind === "direct_deposit" && reconciler.isEnabled()) {
+    void reconciler.handleIndexedEvent(evt).catch((err) => {
+      console.error("[AutoReconciler] error:", err instanceof Error ? err.message : err);
+    });
+  }
+  void webhooks.handleIndexedEvent(evt).catch((err) => {
+    console.error("[WebhookDispatcher] error:", err instanceof Error ? err.message : err);
+  });
+});
 
 indexer.start(5_000);
 
@@ -58,6 +74,11 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         service: "muxpay-api",
         indexer: indexer.getStatus(),
+        reconciler: reconciler.getStatus(),
+        webhooks: {
+          endpoints: webhooks.listEndpoints().length,
+          recentDeliveries: webhooks.listDeliveries(undefined, 20).length,
+        },
         relayerMode: relayer.getMode(),
       });
     }
@@ -86,11 +107,87 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === "GET" && url.pathname === "/api/reconciler/status") {
+      const treasury = url.searchParams.get("treasury") ?? undefined;
+      return sendJson(res, 200, {
+        status: reconciler.getStatus(),
+        records: reconciler.listRecords(50, treasury),
+      });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/treasuries/watch") {
       const body = JSON.parse(await readBody(req)) as { contractId?: string };
       if (!body.contractId) return sendJson(res, 400, { error: "contractId required" });
       indexer.watchContract(body.contractId);
-      return sendJson(res, 200, { watched: indexer.getWatchedContracts() });
+      return sendJson(res, 200, {
+        watched: indexer.getWatchedContracts(),
+        watchedTreasuries: indexer.getWatchedTreasuries(),
+      });
+    }
+
+    if (req.method === "GET" && url.pathname === "/api/webhooks") {
+      const treasury = url.searchParams.get("treasury") ?? undefined;
+      return sendJson(res, 200, {
+        endpoints: webhooks.listEndpoints(treasury),
+        deliveries: webhooks.listDeliveries(treasury, 50),
+      });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/webhooks") {
+      const body = JSON.parse(await readBody(req)) as {
+        treasuryId?: string;
+        url?: string;
+        ownerAddress?: string;
+        timestamp?: number;
+        signature?: string;
+      };
+      if (
+        !body.treasuryId ||
+        !body.url ||
+        !body.ownerAddress ||
+        typeof body.timestamp !== "number" ||
+        !body.signature
+      ) {
+        return sendJson(res, 400, {
+          error:
+            "treasuryId, url, ownerAddress, timestamp, and owner wallet signature are required",
+        });
+      }
+      const created = await webhooks.registerEndpoint({
+        treasuryId: body.treasuryId,
+        url: body.url,
+        ownerAddress: body.ownerAddress,
+        timestamp: body.timestamp,
+        signature: body.signature,
+      });
+      // Ensure indexer watches this treasury for future webhook deliveries
+      indexer.watchContract(body.treasuryId);
+      return sendJson(res, 201, {
+        endpoint: created.endpoint,
+        secret: created.secret,
+        notice: "Save this whsec_ signing secret now — it will not be shown again.",
+      });
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/webhooks/test") {
+      const body = JSON.parse(await readBody(req)) as {
+        endpointId?: string;
+        url?: string;
+        treasuryId?: string;
+      };
+      const clientIp =
+        (typeof req.headers["x-forwarded-for"] === "string"
+          ? req.headers["x-forwarded-for"].split(",")[0]?.trim()
+          : undefined) ??
+        req.socket.remoteAddress ??
+        "unknown";
+      const result = await webhooks.sendTestEvent({
+        clientIp,
+        endpointId: body.endpointId,
+        url: body.url,
+        treasuryId: body.treasuryId,
+      });
+      return sendJson(res, 200, result);
     }
 
     if (req.method === "GET" && url.pathname === "/api/stream") {
@@ -135,12 +232,17 @@ const server = http.createServer(async (req, res) => {
 
     sendJson(res, 404, { error: "Not found" });
   } catch (err) {
-    sendJson(res, 500, {
-      error: err instanceof Error ? err.message : "Internal server error",
-    });
+    const msg = err instanceof Error ? err.message : "Internal server error";
+    const status =
+      /Invalid|required|expired|blocked|not allowed|https|owner|signature|Rate limit/i.test(msg)
+        ? 400
+        : 500;
+    sendJson(res, status, { error: msg });
   }
 });
 
 server.listen(cfg.port, () => {
-  console.log(`[muxpay-api] listening on http://0.0.0.0:${cfg.port} (relayer=${relayer.getMode()})`);
+  console.log(
+    `[muxpay-api] listening on http://0.0.0.0:${cfg.port} (relayer=${relayer.getMode()}, reconciler=${reconciler.isEnabled() ? "enabled" : "standby"})`
+  );
 });
