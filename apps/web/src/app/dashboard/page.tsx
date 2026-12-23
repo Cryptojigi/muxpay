@@ -719,10 +719,18 @@ export default function DashboardOverviewPage() {
             Live USDC Rate
           </div>
           <div className="font-num mt-2 text-[28px] font-semibold">
-            {usdc?.medianUsd ? `$${usdc.medianUsd.toFixed(4)}` : "—"}
+            {usdc?.medianUsd && usdc.medianUsd > 0
+              ? `$${usdc.medianUsd.toFixed(4)}`
+              : usdc?.reflectorUsd && usdc.reflectorUsd > 0
+                ? `$${usdc.reflectorUsd.toFixed(4)}`
+                : "—"}
           </div>
           <div className="mt-1 text-[12px] text-[var(--text-secondary)]">
-            Stellar &amp; Cross-Chain Ready
+            {usdc?.healthy
+              ? "2/2 sources fresh · Protected"
+              : usdc
+                ? `${usdc.validFeeds}/2 fresh · Stale guard active`
+                : "Checking live feeds…"}
           </div>
         </div>
 

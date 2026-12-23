@@ -34,10 +34,12 @@ const WEBHOOK_SNIPPET = `import { verifyWebhookSignature } from "@muxpay/sdk";
 export async function POST(req: Request) {
   const body = await req.text();
   const sig = req.headers.get("x-muxpay-signature");
-  if (!(await verifyWebhookSignature(body, sig, process.env.MUXPAY_WEBHOOK_SECRET!))) {
-    return new Response("Invalid signature", { status: 401 });
-  }
-  const { data } = JSON.parse(body); // Works for Checkout & direct W... transfers
+  const ok = await verifyWebhookSignature(
+    body, sig, process.env.MUXPAY_WEBHOOK_SECRET!
+  );
+  if (!ok) return new Response("Invalid signature", { status: 401 });
+
+  const { data } = JSON.parse(body); // Checkout & direct W... transfers
   await creditCustomer(data.entityId, data.amount, data.txHash);
   return Response.json({ ok: true });
 }`;

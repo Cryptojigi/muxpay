@@ -444,7 +444,24 @@ export async function fetchLiveTreasuryPayments(
   const topicTransfer = xdr.ScVal.scvSymbol("transfer").toXDR("base64");
   const topicToTreasury = Address.fromString(treasuryId).toScVal().toXDR("base64");
 
-  const queryWindow = async (startLedger: number) => {
+  const querySlice = async (startLedger: number, endLedger?: number) => {
+    const params: Record<string, unknown> = {
+      startLedger,
+      filters: [
+        { type: "contract", contractIds: [treasuryId] },
+        {
+          type: "contract",
+          contractIds: [MUXPAY_CONFIG.xlmSacId, MUXPAY_CONFIG.usdcSacId],
+          topics: [[topicTransfer, "*", topicToTreasury, "*"]],
+        },
+      ],
+      pagination: { limit: 100 },
+      xdrFormat: "json",
+    };
+    if (endLedger !== undefined && endLedger > startLedger) {
+      params.endLedger = endLedger;
+    }
+
     const res = await fetch(MUXPAY_CONFIG.rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -452,19 +469,7 @@ export async function fetchLiveTreasuryPayments(
         jsonrpc: "2.0",
         id: 7,
         method: "getEvents",
-        params: {
-          startLedger,
-          filters: [
-            { type: "contract", contractIds: [treasuryId] },
-            {
-              type: "contract",
-              contractIds: [MUXPAY_CONFIG.xlmSacId, MUXPAY_CONFIG.usdcSacId],
-              topics: [[topicTransfer, "*", topicToTreasury, "*"]],
-            },
-          ],
-          pagination: { limit: 100 },
-          xdrFormat: "json",
-        },
+        params,
       }),
     });
     return (await res.json()) as {
@@ -483,19 +488,36 @@ export async function fetchLiveTreasuryPayments(
     };
   };
 
-  let start = Math.max(1, latestLedger - 16_000);
-  let json = await queryWindow(start);
+  // Public Soroban Testnet RPC caps a single getEvents scan at 10,000 ledgers.
+  // Query two contiguous 8,500-ledger windows in parallel (~24h total) so the
+  // most recent ledgers up to `latestLedger` are NEVER blind-spotted.
+  const recentStart = Math.max(1, latestLedger - 8_500);
+  const olderStart = Math.max(1, latestLedger - 17_000);
+  const [recentJson, olderJson] = await Promise.all([
+    querySlice(recentStart),
+    olderStart < recentStart
+      ? querySlice(olderStart, recentStart).catch(() => ({ result: { events: [] } }))
+      : Promise.resolve({ result: { events: [] } }),
+  ]);
 
-  // If public RPC has a narrower retention window, extract its oldest ledger and retry once
-  if (json.error?.message) {
-    const m = json.error.message.match(/range:\s*(\d+)/i);
-    if (m) {
-      start = Number(m[1]) + 1;
-      json = await queryWindow(start);
-    }
+  const seenEventIds = new Set<string>();
+  const events: Array<{
+    id: string;
+    ledger: number;
+    ledgerClosedAt: string;
+    contractId?: string;
+    txHash?: string;
+    topicJson?: JsonScVal[];
+    valueJson?: JsonScVal;
+  }> = [];
+  for (const ev of [
+    ...(olderJson.result?.events ?? []),
+    ...(recentJson.result?.events ?? []),
+  ]) {
+    if (seenEventIds.has(ev.id)) continue;
+    seenEventIds.add(ev.id);
+    events.push(ev);
   }
-
-  const events = json.result?.events ?? [];
 
   // Map reconciled `tx_ref` hex -> split transaction details
   const reconciledByTxRef = new Map<
