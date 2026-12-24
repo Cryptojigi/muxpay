@@ -71,6 +71,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
   const [tab, setTab] = useState<"stellar" | "cctp">("stellar");
   const [amountInput, setAmountInput] = useState("5");
   const [payAsset, setPayAsset] = useState<"XLM" | "USDC">("XLM");
+  const [returnUrl, setReturnUrl] = useState<string | null>(null);
   const [evmSource, setEvmSource] = useState<"baseSepolia" | "ethereumSepolia">(
     "baseSepolia"
   );
@@ -88,6 +89,34 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
     void fetchLiveOraclePairs()
       .then(setOracles)
       .catch(() => {});
+  }, []);
+
+  // Support merchant checkout query params: ?amount=25&asset=USDC&return_url=https://mystore.com/thanks
+  useEffect(() => {
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      const qAmount = qs.get("amount")?.trim();
+      if (qAmount && /^\d+(\.\d{1,7})?$/.test(qAmount) && Number(qAmount) > 0) {
+        setAmountInput(qAmount);
+      }
+      const qAsset = qs.get("asset")?.trim().toUpperCase();
+      if (qAsset === "USDC" || qAsset === "XLM") {
+        setPayAsset(qAsset);
+      }
+      const qReturn = qs.get("return_url")?.trim();
+      if (qReturn) {
+        const parsed = new URL(qReturn);
+        const isSafeHttps = parsed.protocol === "https:";
+        const isLocalHttp =
+          parsed.protocol === "http:" &&
+          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+        if (isSafeHttps || isLocalHttp) {
+          setReturnUrl(parsed.toString());
+        }
+      }
+    } catch {
+      // Ignore malformed query parameters
+    }
   }, []);
 
   const decoded = useMemo(() => {
@@ -752,11 +781,30 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
             </div>
 
             <div className="flex flex-wrap gap-2.5">
+              {returnUrl && (
+                <a
+                  href={(() => {
+                    const u = new URL(returnUrl);
+                    u.searchParams.set("tx_hash", receipt.hash);
+                    u.searchParams.set("ledger", String(receipt.ledger));
+                    u.searchParams.set("status", "settled");
+                    return u.toString();
+                  })()}
+                  className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-4 py-2.5 text-[13px] font-medium text-[var(--cta-text)]"
+                >
+                  <span>Return to Merchant</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              )}
               <a
                 href={stellarExpertTxUrl(receipt.hash)}
                 target="_blank"
                 rel="noreferrer"
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-4 py-2.5 text-[13px] font-medium text-[var(--cta-text)]"
+                className={`flex flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-[13px] font-medium ${
+                  returnUrl
+                    ? "border border-[var(--border-strong)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
+                    : "bg-[var(--cta-bg)] text-[var(--cta-text)]"
+                }`}
               >
                 <span>Inspect on Stellar Expert</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
