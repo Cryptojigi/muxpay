@@ -367,6 +367,12 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
               <div className="mt-1 text-[14px] font-semibold">
                 {KIND_LABELS[decoded.data.muxId.kind]}
               </div>
+              <div className="mt-0.5 font-mono-code text-[11px] text-[var(--text-muted)]">
+                Treasury {shortAddr(decoded.data.contractId, 5, 4)}
+                {decoded.data.contractId === MUXPAY_CONFIG.demoTreasuryId
+                  ? " (Demo)"
+                  : ""}
+              </div>
             </div>
             <div>
               <div className="text-[11.5px] text-[var(--text-muted)]">

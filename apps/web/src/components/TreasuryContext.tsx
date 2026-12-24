@@ -5,11 +5,14 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
 } from "react";
-import { Address, xdr } from "@stellar/stellar-sdk";
+import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import { MUXPAY_CONFIG, simulateContractRead } from "@/lib/contracts";
 import { useWallet } from "@/components/WalletContext";
+
+const ACTIVE_TREASURY_STORAGE_KEY = "muxpay_active_treasury_v1";
 
 export interface LiveTreasuryConfig {
   owner: string;
@@ -53,19 +56,43 @@ const TreasuryContext = createContext<TreasuryContextValue>({
 
 export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   const { address } = useWallet();
-  const [activeTreasuryId, setActiveTreasuryId] = useState<string>(
+  const [activeTreasuryId, setActiveTreasuryIdState] = useState<string>(
     MUXPAY_CONFIG.demoTreasuryId
   );
   const [userTreasuries, setUserTreasuries] = useState<string[]>([]);
   const [config, setConfig] = useState<LiveTreasuryConfig | null>(null);
   const [rule1Legs, setRule1Legs] = useState<LiveSplitLeg[] | null>(null);
   const [loading, setLoading] = useState(false);
+  const refreshSeqRef = useRef(0);
+  const userManuallySelectedRef = useRef(false);
+
+  const selectTreasury = useCallback((id: string) => {
+    userManuallySelectedRef.current = true;
+    setActiveTreasuryIdState(id);
+    try {
+      window.localStorage.setItem(ACTIVE_TREASURY_STORAGE_KEY, id);
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
+
+  // Restore last viewed treasury on mount so refreshes stay pinned to the same treasury
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVE_TREASURY_STORAGE_KEY);
+      if (saved && StrKey.isValidContract(saved)) {
+        userManuallySelectedRef.current = true;
+        setActiveTreasuryIdState(saved);
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
 
   // When wallet connects, fetch any personal treasuries deployed by this user via MuxPayFactory
   useEffect(() => {
     if (!address) {
       setUserTreasuries([]);
-      setActiveTreasuryId(MUXPAY_CONFIG.demoTreasuryId);
       return;
     }
 
@@ -80,11 +107,17 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         if (cancelled) return;
         const clean = Array.isArray(list) ? list : [];
         setUserTreasuries(clean);
-        if (clean.length > 0) {
-          setActiveTreasuryId(clean[clean.length - 1]!);
+        if (clean.length > 0 && !userManuallySelectedRef.current) {
+          const latest = clean[clean.length - 1]!;
+          setActiveTreasuryIdState(latest);
+          try {
+            window.localStorage.setItem(ACTIVE_TREASURY_STORAGE_KEY, latest);
+          } catch {
+            // Ignore
+          }
         }
       } catch {
-        // Keep demo treasury if RPC hiccups
+        // Keep current treasury if RPC hiccups
       }
     };
     void loadMerchantTreasuries();
@@ -94,6 +127,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   }, [address]);
 
   const refreshTreasury = useCallback(async () => {
+    const reqId = ++refreshSeqRef.current;
     setLoading(true);
     try {
       const [cfgRaw, ruleRaw] = await Promise.all([
@@ -111,6 +145,8 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
           legs?: Array<{ recipient: string; bps: number }>;
         } | null>,
       ]);
+
+      if (reqId !== refreshSeqRef.current) return;
 
       setConfig({
         owner: String(cfgRaw.owner),
@@ -132,10 +168,13 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         setRule1Legs(null);
       }
     } catch {
+      if (reqId !== refreshSeqRef.current) return;
       setConfig(null);
       setRule1Legs(null);
     } finally {
-      setLoading(false);
+      if (reqId === refreshSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [activeTreasuryId]);
 
@@ -143,10 +182,13 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     void refreshTreasury();
   }, [refreshTreasury]);
 
-  const registerDeployedTreasury = useCallback((newId: string) => {
-    setUserTreasuries((prev) => (prev.includes(newId) ? prev : [...prev, newId]));
-    setActiveTreasuryId(newId);
-  }, []);
+  const registerDeployedTreasury = useCallback(
+    (newId: string) => {
+      setUserTreasuries((prev) => (prev.includes(newId) ? prev : [...prev, newId]));
+      selectTreasury(newId);
+    },
+    [selectTreasury]
+  );
 
   const isDemoTreasury = activeTreasuryId === MUXPAY_CONFIG.demoTreasuryId;
   const isOwner = Boolean(
@@ -163,7 +205,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
         config,
         rule1Legs,
         loading,
-        selectTreasury: setActiveTreasuryId,
+        selectTreasury,
         refreshTreasury,
         registerDeployedTreasury,
       }}

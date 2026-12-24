@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { MuxKind, createVirtualAddress } from "@muxpay/sdk";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -62,6 +63,7 @@ export default function DashboardOverviewPage() {
     activeTreasuryId,
     isOwner,
     config,
+    rule1Legs,
     refreshTreasury,
     registerDeployedTreasury,
   } = useTreasury();
@@ -75,6 +77,7 @@ export default function DashboardOverviewPage() {
   });
   const [payments, setPayments] = useState<LivePaymentEvent[]>([]);
   const [loadingFeed, setLoadingFeed] = useState(false);
+  const fetchSeqRef = useRef(0);
 
   const [walletModalOpen, setWalletModalOpen] = useState(false);
   const [walkthroughOpen, setWalkthroughOpen] = useState(false);
@@ -82,31 +85,55 @@ export default function DashboardOverviewPage() {
   const [deploying, setDeploying] = useState(false);
   const [claiming, setClaiming] = useState(false);
 
+  const activePayableVirtualAccount = useMemo(() => {
+    try {
+      return createVirtualAddress(
+        activeTreasuryId,
+        MuxKind.VirtualAccount,
+        1,
+        1001n
+      ).wAddress;
+    } catch {
+      return MUXPAY_CONFIG.demoPayableVirtualAccount;
+    }
+  }, [activeTreasuryId]);
+
+  // Clear previous treasury's rows immediately on switch so stale data never bleeds across treasuries
+  useEffect(() => {
+    setPayments([]);
+    setEscrow({ xlm: 0, usdc: 0 });
+  }, [activeTreasuryId]);
+
   const loadAllLive = useCallback(
     async (showToast = false) => {
+      const reqId = ++fetchSeqRef.current;
+      const targetTreasury = activeTreasuryId;
       setLoadingFeed(true);
       try {
         const [led, pairs] = await Promise.all([
           fetchLiveLedgerTelemetry(),
           fetchLiveOraclePairs(),
         ]);
+        if (reqId !== fetchSeqRef.current) return;
         setLedger(led);
         setOracles(pairs);
 
         const [evts, bal, esc] = await Promise.all([
-          fetchLiveTreasuryPayments(activeTreasuryId, led.sequence).catch(
+          fetchLiveTreasuryPayments(targetTreasury, led.sequence).catch(
             () => []
           ),
           address
             ? fetchWalletBalances(address).catch(() => null)
             : Promise.resolve(null),
           address
-            ? fetchClaimableEscrow(activeTreasuryId, address).catch(() => ({
+            ? fetchClaimableEscrow(targetTreasury, address).catch(() => ({
                 xlm: 0,
                 usdc: 0,
               }))
             : Promise.resolve({ xlm: 0, usdc: 0 }),
         ]);
+
+        if (reqId !== fetchSeqRef.current) return;
 
         setPayments(evts);
         setBalances(bal);
@@ -120,6 +147,7 @@ export default function DashboardOverviewPage() {
           });
         }
       } catch {
+        if (reqId !== fetchSeqRef.current) return;
         if (showToast) {
           notify({
             kind: "error",
@@ -128,7 +156,9 @@ export default function DashboardOverviewPage() {
           });
         }
       } finally {
-        setLoadingFeed(false);
+        if (reqId === fetchSeqRef.current) {
+          setLoadingFeed(false);
+        }
       }
     },
     [activeTreasuryId, address, notify]
@@ -266,10 +296,12 @@ export default function DashboardOverviewPage() {
               <span>1-Min Walkthrough</span>
             </button>
             <Link
-              href={`/pay/${MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : MUXPAY_CONFIG.demoPayableVirtualAccount}`}
               className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--cta-bg)] px-5 py-2.5 text-[13px] font-medium text-[var(--cta-text)] hover:opacity-90 sm:w-auto"
             >
-              <span>Try Live Checkout</span>
+              <span>
+                {isOwner && rule1Legs ? "Pay My Treasury" : "Try Live Checkout"}
+              </span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -640,10 +672,14 @@ export default function DashboardOverviewPage() {
               </p>
             </div>
             <Link
-              href={`/pay/${MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : MUXPAY_CONFIG.demoPayableVirtualAccount}`}
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--cta-bg)] py-2 text-[12.5px] font-medium text-[var(--cta-text)] hover:opacity-90"
             >
-              <span>Open Payable Checkout</span>
+              <span>
+                {isOwner && rule1Legs
+                  ? "Pay My Treasury (#1001)"
+                  : "Open Payable Checkout"}
+              </span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
           </div>
