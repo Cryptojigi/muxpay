@@ -25,6 +25,7 @@ out/
 .stellar/identity/
 
 # Databases & logs
+/apps/api/data/
 *.db
 *.db-shm
 *.db-wal
