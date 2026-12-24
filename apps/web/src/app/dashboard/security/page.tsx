@@ -340,8 +340,7 @@ export default function SecurityUpgradesPage() {
           </h2>
           <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)]">
             Invoice #1042 was created on version 1 before memo notes existed.
-            Reading it live on version 2 works seamlessly with zero data
-            migration:
+            Version 2 reads it directly from chain with zero data migration:
           </p>
 
           <div className="mt-4 rounded-[10px] border border-[#2b2822] bg-[#171612] p-4 font-mono-code text-[12px] text-[#f4f0e6]">
@@ -381,9 +380,9 @@ export default function SecurityUpgradesPage() {
               <span>Quantum-Safe Policy Protection</span>
             </h2>
             <p className="mt-1 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-              Lock sensitive treasury actions — like changing split rules —
-              behind next-generation post-quantum signatures verified directly
-              by Stellar.
+              Lock sensitive treasury actions, such as changing split rules,
+              behind NIST ML-DSA-65 post-quantum signatures verified directly on
+              Stellar.
             </p>
           </div>
           <a

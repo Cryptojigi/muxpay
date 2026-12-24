@@ -189,7 +189,7 @@ function toNormalizedDirectDeposit(dep: DecodedSacDeposit): NormalizedDirectDepo
 /**
  * Hybrid Stellar Protocol 30 Event Indexer:
  * - Probes beta `queryEvents` when `STELLAR_EVENTS_RPC_URL` supports it,
- *   and seamlessly falls back to `getEvents` (xdrFormat: "json") on -32601.
+ *   and falls back to `getEvents` (xdrFormat: "json") on -32601.
  * - Batches all watched contracts (>5 supported) and queries SAC `transfer` events
  *   with strict recipient topic filters so Rail B direct `W...` deposits are caught cleanly.
  * - Decodes true CAP-88 millisecond close times (`closeTimeMs`) from `headerXdr`.

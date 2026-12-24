@@ -209,7 +209,7 @@ muxpay/
 - **Webhook Security:** Each registered webhook endpoint receives a unique `whsec_…` secret (returned once at registration), requires an on-chain treasury owner SEP-53 wallet signature, and enforces resolved-IP SSRF checks (blocking private, loopback, and cloud metadata IP ranges before every outbound request).
 - **Stellar Security Notice Compliance (`Address::executable`, Discussion #2092):** Zero MuxPay contracts call `Address::executable()`. `MuxPayCctpAdapter` verifies target treasuries strictly via `MuxPayFactory.is_registered_treasury(...)`.
 - **Oracles:** Live money-moving pairs (`XLM_USD`, `USDC_USD`) aggregate independent live Testnet **Reflector CEX/DEX + RedStone Multi-Feed** feeds (`is_chaos_sandbox: false`). Chaos testing is isolated strictly to `CHAOS_XLM`.
-- **RPC `queryEvents` (Beta):** Only `archive-node-beta` RPC nodes enable `queryEvents`; `apps/api` automatically uses `queryEvents` when `STELLAR_EVENTS_RPC_URL` supports it and seamlessly falls back to `getEvents` while decoding true CAP-88 `closeTimeMs` from `headerXdr`.
+- **RPC `queryEvents` (Beta):** Only `archive-node-beta` RPC nodes enable `queryEvents`; `apps/api` automatically uses `queryEvents` when `STELLAR_EVENTS_RPC_URL` supports it and falls back to `getEvents` otherwise, while decoding CAP-88 `closeTimeMs` from `headerXdr`.
 - **Secret Hygiene:** Zero private keys or secret API keys exist in `apps/web` or `NEXT_PUBLIC_*`. `RECONCILER_SECRET`, `RELAYER_SIGNER_SECRET`, and per-endpoint webhook secrets stay strictly server-side in `apps/api`.
 
 ---

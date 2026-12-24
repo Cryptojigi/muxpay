@@ -158,16 +158,29 @@ export default function RateProtectionPage() {
         )}
       </div>
 
-      {/* Interactive Bad-Price Safety Simulator */}
+      {/* Interactive Circuit-Breaker Rule Preview (Backed by Live On-Chain Proof) */}
       <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
           <div className="max-w-xl">
             <h3 className="text-[17px] font-semibold text-[var(--text-primary)]">
-              Test the Safety Circuit Breaker
+              Interactive Rule Preview (5.00% / 15-Min Circuit Breaker)
             </h3>
             <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-              Simulate a sudden price spike or an outdated price feed to see how
-              MuxPay automatically blocks bad settlements before funds move.
+              Preview the exact thresholds enforced on-chain by{" "}
+              <span className="font-mono-code text-[12px]">OracleGuard</span>{" "}
+              (500 bps max spread, 900s max age). Want to inspect a real blocked
+              transaction on Stellar Testnet?{" "}
+              <a
+                href={stellarExpertTxUrl(
+                  "f304bf182a85f7b30383a535e29eb8a4340b69f536cc2fd20ce4afdefbf08820"
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-0.5 font-medium text-[var(--accent)] hover:underline"
+              >
+                <span>View live on-chain block (10,981 bps)</span>
+                <ArrowUpRight className="h-3 w-3" />
+              </a>
             </p>
           </div>
           <button
@@ -175,7 +188,7 @@ export default function RateProtectionPage() {
             onClick={() => setSimModalOpen(true)}
             className="shrink-0 self-start rounded-full bg-[var(--cta-bg)] px-5 py-2.5 text-[13px] font-medium text-[var(--cta-text)] hover:opacity-90"
           >
-            Run Safety Test
+            Preview Outcome
           </button>
         </div>
 

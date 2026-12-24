@@ -142,7 +142,7 @@ Most crypto payers hold USDC on **Base** or **Ethereum**, not Stellar. `MuxPayCc
 Every merchant treasury deployed via `MuxPayFactory.create_treasury` points to a **CAP-85 Shared Executable Reference** (`ContractExecutable::ExternalRef { owner: factory, tag: "treasury_v1" }`).
 
 - **1-Transaction Fleet Upgrade:** When a security improvement or new feature ships, calling `MuxPayFactory.upgrade_fleet(v2_wasm_hash, 2)` atomically upgrades **every** merchant treasury on Stellar simultaneously.
-- **Zero-Migration Backward Compatibility (CAP-86):** Because all persistent structs (`TreasuryConfig`, `InvoiceRecord`) are named `#[contracttype]` maps, upgrading from `v1` to `v2` appends new `Option<T>` fields (`pq_public_key`, `pq_threshold`, `pq_nonce`, `memo_tag`). Protocol 28's `sparse_map_unpack_to_slice` seamlessly reads pre-upgrade `v1` records on `v2` with new fields cleanly defaulted to `None` — zero migration scripts, zero downtime, zero broken payment links.
+- **Zero-Migration Backward Compatibility (CAP-86):** Because all persistent structs (`TreasuryConfig`, `InvoiceRecord`) are named `#[contracttype]` maps, upgrading from `v1` to `v2` appends new `Option<T>` fields (`pq_public_key`, `pq_threshold`, `pq_nonce`, `memo_tag`). Protocol 28's `sparse_map_unpack_to_slice` reads pre-upgrade `v1` records directly on `v2` with new fields defaulted to `None`, avoiding migration scripts, downtime, or broken payment links.
 
 ---
 
