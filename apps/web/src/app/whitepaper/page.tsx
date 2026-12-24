@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight, BookOpen, Printer } from "lucide-react";
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { Footer } from "@/components/Footer";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   VERIFIED_TESTNET_TXS,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
@@ -38,7 +38,7 @@ export default function WhitepaperPage() {
                 Technical &amp; Economic Whitepaper · Version 1.0 · December 2026
               </p>
               <h1 className="font-editorial mt-2 text-[42px] leading-[1.0] sm:text-[58px]">
-                MuxPay:{" "}
+                Trellis:{" "}
                 <span className="italic text-[var(--accent)]">
                   One Treasury. Infinite Accounts.
                 </span>
@@ -118,7 +118,7 @@ export default function WhitepaperPage() {
                   and rely on fragile user-typed memos, or generate millions of
                   disposable deposit wallets that require hot-key custody, gas
                   funding, and multi-step sweeping.{" "}
-                  <strong>MuxPay</strong> leverages{" "}
+                  <strong>Trellis</strong> leverages{" "}
                   <strong>Stellar Protocol 30 (&ldquo;Bell&rdquo;)</strong> and{" "}
                   <strong>Protocol 28 (&ldquo;Adapter&rdquo;)</strong> so one
                   non-custodial smart contract can issue up to{" "}
@@ -206,7 +206,7 @@ export default function WhitepaperPage() {
                 .
               </p>
               <p>
-                MuxPay on Stellar Protocol 30 works like{" "}
+                Trellis on Stellar Protocol 30 works like{" "}
                 <strong className="text-[var(--text-primary)]">
                   one armored HQ vault with millions of uniquely numbered mail
                   slots built straight into the wall
@@ -232,7 +232,7 @@ export default function WhitepaperPage() {
                         BEP-20 / EVM Sweeping
                       </th>
                       <th className="px-4 py-3 font-semibold text-[var(--accent)]">
-                        MuxPay (Protocol 30)
+                        Trellis (Protocol 30)
                       </th>
                     </tr>
                   </thead>
@@ -294,7 +294,7 @@ export default function WhitepaperPage() {
                 a 69-character StrKey starting with{" "}
                 <span className="font-mono-code text-[13px]">W</span> (version
                 byte <span className="font-mono-code text-[13px]">0xB0</span>{" "}
-                + CRC16-XMODEM checksum). MuxPay bit-packs three deterministic
+                + CRC16-XMODEM checksum). Trellis bit-packs three deterministic
                 fields into that 64-bit identifier:
               </p>
 
@@ -351,7 +351,7 @@ export default function WhitepaperPage() {
                 4. Dual-Rail Settlement &amp; Unstoppable Escrow Splits
               </h2>
               <p>
-                MuxPay supports both <strong>Rail A</strong> (atomic checkout
+                Trellis supports both <strong>Rail A</strong> (atomic checkout
                 via{" "}
                 <span className="font-mono-code text-[13px]">settle_muxed</span>{" "}
                 with optional merchant{" "}
@@ -404,10 +404,11 @@ export default function WhitepaperPage() {
                 <strong className="text-[var(--text-primary)]">
                   Circle CCTP V2 (Domain 27 — Prepared &amp; Unit-Tested):
                 </strong>{" "}
+                The Trellis CCTP adapter (deployed crate{" "}
                 <span className="font-mono-code text-[13px]">
-                  MuxPayCctpAdapter
-                </span>{" "}
-                is deployed on Stellar Testnet and unit-tested + fuzzed against
+                  muxpay-cctp-adapter
+                </span>
+                ) is live on Stellar Testnet and unit-tested + fuzzed against
                 canonical 79-byte{" "}
                 <span className="font-mono-code text-[13px]">MUXPAY01</span>{" "}
                 routing hooks at verified{" "}
@@ -432,11 +433,8 @@ export default function WhitepaperPage() {
               </h2>
               <p>
                 Using Protocol 28 <strong>CAP-85 Shared Executables</strong>,{" "}
-                <span className="font-mono-code text-[13px]">
-                  MuxPayFactory
-                </span>{" "}
-                upgrades every deployed merchant treasury simultaneously in one
-                transaction. Because every storage struct uses named maps,{" "}
+                the Trellis Factory upgrades every deployed merchant treasury
+                simultaneously in one transaction. Because every storage struct uses named maps,{" "}
                 <strong>CAP-86 Sparse Maps</strong> automatically unpack legacy
                 v1 invoices under v2 with zero migration scripts.
               </p>
@@ -459,7 +457,7 @@ export default function WhitepaperPage() {
                 7. Business Model &amp; Sustainability
               </h2>
               <p>
-                MuxPay keeps its open-source Stellar smart contracts at{" "}
+                Trellis keeps its open-source Stellar smart contracts at{" "}
                 <strong className="font-num text-[var(--text-primary)]">
                   0% protocol fee
                 </strong>{" "}
@@ -486,7 +484,7 @@ export default function WhitepaperPage() {
                     $0 Starter → $49–$149 / month
                   </div>
                   <div className="mt-1 text-[15px] font-semibold text-[var(--text-primary)]">
-                    MuxPay Cloud Operations Suite
+                    Trellis Cloud Operations Suite
                   </div>
                   <p className="mt-1.5 text-[13px] leading-relaxed">
                     24/7 Rail B direct-deposit auto-reconciliation, reliable
@@ -548,16 +546,16 @@ export default function WhitepaperPage() {
 
               <div className="flex flex-wrap gap-3 pt-2 text-[12.5px]">
                 <a
-                  href={stellarExpertContractUrl(MUXPAY_CONFIG.factoryId)}
+                  href={stellarExpertContractUrl(TRELLIS_CONFIG.factoryId)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
                 >
-                  <span>Inspect MuxPayFactory</span>
+                  <span>Inspect Trellis Factory</span>
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
                 <a
-                  href={stellarExpertContractUrl(MUXPAY_CONFIG.oracleGuardId)}
+                  href={stellarExpertContractUrl(TRELLIS_CONFIG.oracleGuardId)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
@@ -566,7 +564,7 @@ export default function WhitepaperPage() {
                   <ArrowUpRight className="h-3.5 w-3.5" />
                 </a>
                 <a
-                  href={stellarExpertContractUrl(MUXPAY_CONFIG.cctpAdapterId)}
+                  href={stellarExpertContractUrl(TRELLIS_CONFIG.cctpAdapterId)}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"
@@ -579,7 +577,7 @@ export default function WhitepaperPage() {
               <div className="mt-8 flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5">
                 <div>
                   <div className="text-[15px] font-semibold text-[var(--text-primary)]">
-                    Try MuxPay live on Stellar Protocol 30 Testnet
+                    Try Trellis live on Stellar Protocol 30 Testnet
                   </div>
                   <p className="text-[13px] text-[var(--text-secondary)]">
                     Claim free Testnet XLM inside the Dashboard and execute a

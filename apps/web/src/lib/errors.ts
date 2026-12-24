@@ -81,7 +81,7 @@ const CONTRACT_ERROR_MAP: Record<number, FriendlyError> = {
   },
   412: {
     title: "Invalid Deposit Address",
-    message: "The cross-chain routing payload did not contain a valid MuxPay address.",
+    message: "The cross-chain routing payload did not contain a valid Trellis address.",
     hint: "Re-copy the payment address from Checkout Links.",
   },
 };

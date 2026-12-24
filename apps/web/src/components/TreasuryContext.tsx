@@ -9,10 +9,11 @@ import React, {
   useState,
 } from "react";
 import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
-import { MUXPAY_CONFIG, simulateContractRead } from "@/lib/contracts";
+import { TRELLIS_CONFIG, simulateContractRead } from "@/lib/contracts";
 import { useWallet } from "@/components/WalletContext";
 
-const ACTIVE_TREASURY_STORAGE_KEY = "muxpay_active_treasury_v1";
+const ACTIVE_TREASURY_STORAGE_KEY = "trellis_active_treasury_v1";
+const LEGACY_ACTIVE_TREASURY_STORAGE_KEY = "muxpay_active_treasury_v1";
 
 export interface LiveTreasuryConfig {
   owner: string;
@@ -42,7 +43,7 @@ interface TreasuryContextValue {
 }
 
 const TreasuryContext = createContext<TreasuryContextValue>({
-  activeTreasuryId: MUXPAY_CONFIG.demoTreasuryId,
+  activeTreasuryId: TRELLIS_CONFIG.demoTreasuryId,
   isDemoTreasury: true,
   isOwner: false,
   userTreasuries: [],
@@ -57,7 +58,7 @@ const TreasuryContext = createContext<TreasuryContextValue>({
 export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   const { address } = useWallet();
   const [activeTreasuryId, setActiveTreasuryIdState] = useState<string>(
-    MUXPAY_CONFIG.demoTreasuryId
+    TRELLIS_CONFIG.demoTreasuryId
   );
   const [userTreasuries, setUserTreasuries] = useState<string[]>([]);
   const [config, setConfig] = useState<LiveTreasuryConfig | null>(null);
@@ -79,7 +80,9 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
   // Restore last viewed treasury on mount so refreshes stay pinned to the same treasury
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(ACTIVE_TREASURY_STORAGE_KEY);
+      const saved =
+        window.localStorage.getItem(ACTIVE_TREASURY_STORAGE_KEY) ||
+        window.localStorage.getItem(LEGACY_ACTIVE_TREASURY_STORAGE_KEY);
       if (saved && StrKey.isValidContract(saved)) {
         userManuallySelectedRef.current = true;
         setActiveTreasuryIdState(saved);
@@ -89,7 +92,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // When wallet connects, fetch any personal treasuries deployed by this user via MuxPayFactory
+  // When wallet connects, fetch any personal treasuries deployed by this user via Trellis Factory
   useEffect(() => {
     if (!address) {
       setUserTreasuries([]);
@@ -100,7 +103,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     const loadMerchantTreasuries = async () => {
       try {
         const list = (await simulateContractRead(
-          MUXPAY_CONFIG.factoryId,
+          TRELLIS_CONFIG.factoryId,
           "get_merchant_treasuries",
           [Address.fromString(address).toScVal()]
         )) as string[];
@@ -190,7 +193,7 @@ export function TreasuryProvider({ children }: { children: React.ReactNode }) {
     [selectTreasury]
   );
 
-  const isDemoTreasury = activeTreasuryId === MUXPAY_CONFIG.demoTreasuryId;
+  const isDemoTreasury = activeTreasuryId === TRELLIS_CONFIG.demoTreasuryId;
   const isOwner = Boolean(
     address && config?.owner && address.toUpperCase() === config.owner.toUpperCase()
   );

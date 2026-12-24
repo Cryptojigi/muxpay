@@ -1,4 +1,4 @@
-import { STELLAR_TESTNET } from "@muxpay/sdk";
+import { STELLAR_TESTNET } from "@trellis/sdk";
 
 export interface ApiConfig {
   port: number;
@@ -69,10 +69,10 @@ export function loadConfig(): ApiConfig {
     reconcilerSecret: process.env.RECONCILER_SECRET ?? "",
     reconcileTreasuries,
     allowLocalWebhooks: process.env.ALLOW_LOCAL_WEBHOOKS === "true",
-    stateFile: process.env.INDEXER_STATE_FILE ?? "./data/muxpay-indexer-state.json",
+    stateFile: process.env.INDEXER_STATE_FILE ?? "./data/trellis-indexer-state.json",
     reconcilerStateFile:
-      process.env.RECONCILER_STATE_FILE ?? "./data/muxpay-reconciler-state.json",
+      process.env.RECONCILER_STATE_FILE ?? "./data/trellis-reconciler-state.json",
     webhooksStateFile:
-      process.env.WEBHOOKS_STATE_FILE ?? "./data/muxpay-webhooks-state.json",
+      process.env.WEBHOOKS_STATE_FILE ?? "./data/trellis-webhooks-state.json",
   };
 }

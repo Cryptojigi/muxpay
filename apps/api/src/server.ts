@@ -72,7 +72,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/health") {
       return sendJson(res, 200, {
         ok: true,
-        service: "muxpay-api",
+        service: "trellis-api",
         indexer: indexer.getStatus(),
         reconciler: reconciler.getStatus(),
         webhooks: {
@@ -199,7 +199,7 @@ const server = http.createServer(async (req, res) => {
       });
       res.write(`event: status\ndata: ${JSON.stringify(indexer.getStatus())}\n\n`);
       const unsub = indexer.subscribe((evt) => {
-        res.write(`event: muxpay_event\ndata: ${JSON.stringify(evt)}\n\n`);
+        res.write(`event: trellis_event\ndata: ${JSON.stringify(evt)}\n\n`);
       });
       req.on("close", () => unsub());
       return;
@@ -243,6 +243,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(cfg.port, () => {
   console.log(
-    `[muxpay-api] listening on http://0.0.0.0:${cfg.port} (relayer=${relayer.getMode()}, reconciler=${reconciler.isEnabled() ? "enabled" : "standby"})`
+    `[trellis-api] listening on http://0.0.0.0:${cfg.port} (relayer=${relayer.getMode()}, reconciler=${reconciler.isEnabled() ? "enabled" : "standby"})`
   );
 });

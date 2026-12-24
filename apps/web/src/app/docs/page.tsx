@@ -13,7 +13,7 @@ import {
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { Footer } from "@/components/Footer";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   VERIFIED_TESTNET_TXS,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
@@ -22,6 +22,7 @@ import { useToast } from "@/components/ToastContext";
 
 const DOC_SECTIONS = [
   { id: "quickstart", label: "Quickstart (60s)" },
+  { id: "embed", label: "1-Line Embed Widget" },
   { id: "virtual-accounts", label: "Virtual Accounts (SDK)" },
   { id: "webhooks", label: "Signed Webhooks & Rail B" },
   { id: "splits", label: "Automatic Split Rules" },
@@ -32,13 +33,30 @@ const DOC_SECTIONS = [
   { id: "errors", label: "Error Code Reference" },
 ];
 
-const SNIPPET_VIRTUAL = `import { createVirtualAddress, inspectVirtualAddress, MuxKind } from "@muxpay/sdk";
+const SNIPPET_EMBED = `<!-- 1. Drop a live Trellis checkout button into any HTML or React page -->
+<script
+  src="https://your-trellis-host/embed.js"
+  data-w-address="${TRELLIS_CONFIG.demoPayableVirtualAccount}"
+  data-amount="5"
+  data-asset="XLM"
+  data-label="Pay 5 XLM with Trellis"
+></script>
+
+<!-- 2. Listen for instant postMessage confirmation when settled on Stellar -->
+<script>
+  window.addEventListener("trellis:payment.settled", (e) => {
+    const { txHash, ledger, amount, asset, entityId } = e.detail;
+    console.log("Order fulfilled on ledger", ledger, txHash);
+  });
+</script>`;
+
+const SNIPPET_VIRTUAL = `import { createVirtualAddress, inspectVirtualAddress, MuxKind } from "@trellis/sdk";
 
 // 1. Derive a unique, memo-free W… deposit address (0 gas, offline!)
 const { wAddress, muxId } = createVirtualAddress(
-  "${MUXPAY_CONFIG.demoTreasuryId}",
+  "${TRELLIS_CONFIG.demoTreasuryId}",
   MuxKind.VirtualAccount, // Reusable customer account (or MuxKind.Invoice)
-  1,                      // Split Rule #1 (e.g. 85% / 10% / 5%)
+  1,                      // Split Rule #1 (80% Operating · 15% Tax · 5% Fee)
   1042n                   // Your customer or invoice ID (up to 281 trillion!)
 );
 
@@ -49,13 +67,13 @@ const checkoutUrl = \`/pay/\${wAddress}?amount=25&asset=USDC&return_url=https://
 const parsed = inspectVirtualAddress(wAddress);
 console.log(parsed.contractId, parsed.muxId.splitRuleId, parsed.muxId.entityId);`;
 
-const SNIPPET_WEBHOOK = `import { verifyWebhookSignature } from "@muxpay/sdk";
+const SNIPPET_WEBHOOK = `import { verifyWebhookSignature } from "@trellis/sdk";
 
 export async function POST(req: Request) {
   const rawBody = await req.text();
-  const sig = req.headers.get("x-muxpay-signature");
+  const sig = req.headers.get("x-trellis-signature");
   const ok = await verifyWebhookSignature(
-    rawBody, sig, process.env.MUXPAY_WEBHOOK_SECRET!
+    rawBody, sig, process.env.TRELLIS_WEBHOOK_SECRET!
   );
   if (!ok) return new Response("Invalid signature", { status: 401 });
 
@@ -67,24 +85,24 @@ export async function POST(req: Request) {
   return Response.json({ ok: true });
 }`;
 
-const SNIPPET_CCTP = `import { buildCctpHookDataHex, stellarContractToBytes32 } from "@muxpay/sdk";
+const SNIPPET_CCTP = `import { buildCctpHookDataHex, stellarContractToBytes32 } from "@trellis/sdk";
 
-// Destination receiver on Stellar Domain 27 (MuxPayCctpAdapter)
-const mintRecipient = stellarContractToBytes32("${MUXPAY_CONFIG.cctpAdapterId}");
+// Destination receiver on Stellar Domain 27 (Trellis CCTP Adapter)
+const mintRecipient = stellarContractToBytes32("${TRELLIS_CONFIG.cctpAdapterId}");
 
-// 79-byte canonical MUXPAY01 hookData (parsed at BurnMessageV2 offset 376)
+// 79-byte canonical on-chain MUXPAY01 hookData (parsed at BurnMessageV2 offset 376)
 const hookData = buildCctpHookDataHex(wAddress);
 
 // Pass (mintRecipient, hookData) to Circle TokenMessengerV2.depositForBurnWithHook
 // on Base Sepolia (Domain 6) or Ethereum Sepolia (Domain 0)!`;
 
-const SNIPPET_PQ = `import { generateMlDsa65Keypair, signMlDsa65PolicyPayload } from "@muxpay/sdk";
+const SNIPPET_PQ = `import { generateMlDsa65Keypair, signMlDsa65PolicyPayload } from "@trellis/sdk";
 
 // Generate a NIST FIPS 204 ML-DSA-65 keypair (1,952-byte public key)
 const { publicKey, secretKey } = generateMlDsa65Keypair();
 
 // Sign canonical payload returned by treasury.pq_split_rule_payload(...)
-// Uses 4th-argument domain context "MUXPAY_PQ_V2" verified natively by Stellar Core
+// Uses 4th-argument on-chain domain context "MUXPAY_PQ_V2" verified natively by Stellar Core
 const signature = signMlDsa65PolicyPayload(payloadBytes, secretKey);`;
 
 const ERROR_ROWS = [
@@ -149,7 +167,7 @@ export default function DocsPage() {
               </p>
               <h1 className="font-editorial mt-2 text-[40px] leading-[1.02] sm:text-[54px]">
                 Build with{" "}
-                <span className="italic text-[var(--accent)]">MuxPay</span>
+                <span className="italic text-[var(--accent)]">Trellis</span>
               </h1>
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
                 Everything merchants and developers need to issue memo-free
@@ -219,8 +237,10 @@ export default function DocsPage() {
                 1. Quickstart in 60 Seconds
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
-                You don&apos;t need a database or a faucet search to try MuxPay
-                live on Stellar Testnet:
+                You don&apos;t need a database or a faucet search to try Trellis
+                live on Stellar Testnet (or run{" "}
+                <span className="font-mono-code text-[12.5px]">npm run demo</span>{" "}
+                from the CLI for an instant live proof check):
               </p>
               <ol className="mt-4 space-y-3 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 text-[14px] text-[var(--text-secondary)]">
                 <li>
@@ -266,10 +286,31 @@ export default function DocsPage() {
               </ol>
             </section>
 
+            {/* 1-Line Embed Widget */}
+            <section id="embed" className="scroll-mt-24">
+              <h2 className="font-editorial text-[32px] leading-tight">
+                2. 1-Line Drop-In Checkout Widget (`embed.js`)
+              </h2>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
+                Add live Stellar split checkout to any website with a single{" "}
+                <span className="font-mono-code text-[12.5px]">&lt;script&gt;</span>{" "}
+                tag. Clicking the button opens Trellis Hosted Checkout in a clean
+                overlay modal and fires a verified{" "}
+                <span className="font-mono-code text-[12.5px]">postMessage</span>{" "}
+                event (<span className="font-mono-code text-[12.5px]">trellis:payment.settled</span>)
+                the moment funds settle on-chain. Try it live in the{" "}
+                <Link href="/demo-store" className="text-[var(--accent)] underline">
+                  Interactive Demo Storefront
+                </Link>
+                .
+              </p>
+              {renderCode("embed", "index.html", SNIPPET_EMBED)}
+            </section>
+
             {/* Virtual Accounts */}
             <section id="virtual-accounts" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                2. Virtual Deposit Accounts (`W…`) &amp; TypeScript SDK
+                3. Virtual Deposit Accounts (`W…`) &amp; TypeScript SDK
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 With Stellar Protocol 30 (<strong>CAP-84</strong>), one merchant
@@ -289,7 +330,7 @@ export default function DocsPage() {
             {/* Signed Webhooks & Rail B */}
             <section id="webhooks" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                3. Signed Webhooks &amp; Direct W… Transfers (Rail B)
+                4. Signed Webhooks &amp; Direct W… Transfers (Rail B)
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 Customers don&apos;t need to use our Hosted Checkout page to pay
@@ -297,7 +338,7 @@ export default function DocsPage() {
                 with Stellar CLI 30.0.1 and JS SDK 17.4.0) can send a plain
                 XLM or USDC transfer straight to a{" "}
                 <span className="font-mono-code text-[12.5px]">W…</span>{" "}
-                address. MuxPay&apos;s topic-filtered indexer catches the
+                address. Trellis&apos;s topic-filtered indexer catches the
                 native SAC{" "}
                 <span className="font-mono-code text-[12.5px]">to_muxed_id</span>{" "}
                 event, a least-privilege non-owner reconciler splits it on-chain
@@ -311,13 +352,13 @@ export default function DocsPage() {
                 <span className="font-mono-code text-[12px]">whsec_…</span>{" "}
                 secrets, and resolved-IP SSRF checks):
               </p>
-              {renderCode("webhook", "app/api/webhooks/muxpay/route.ts", SNIPPET_WEBHOOK)}
+              {renderCode("webhook", "app/api/webhooks/trellis/route.ts", SNIPPET_WEBHOOK)}
             </section>
 
             {/* Splits */}
             <section id="splits" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                4. Automatic Revenue Splits &amp; Escrow Fallback
+                5. Automatic Revenue Splits &amp; Escrow Fallback
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 Each treasury supports up to{" "}
@@ -364,13 +405,14 @@ export default function DocsPage() {
             {/* Cross-Chain CCTP */}
             <section id="cctp" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                5. Cross-Chain USDC via Circle CCTP V2 (Prepared &amp; Unit-Tested)
+                6. Cross-Chain USDC via Circle CCTP V2 (Prepared &amp; Unit-Tested)
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
+                The Trellis CCTP adapter (deployed crate{" "}
                 <span className="font-mono-code text-[12.5px]">
-                  MuxPayCctpAdapter
-                </span>{" "}
-                is deployed on Stellar Testnet (Domain{" "}
+                  muxpay-cctp-adapter
+                </span>
+                ) is live on Stellar Testnet (Domain{" "}
                 <span className="font-num font-medium">27</span>) and
                 unit-tested + fuzzed against{" "}
                 <span className="font-mono-code text-[12.5px]">
@@ -390,7 +432,7 @@ export default function DocsPage() {
             {/* Oracles */}
             <section id="oracles" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                6. Dual-Oracle Rate Protection (`OracleGuard`)
+                7. Dual-Oracle Rate Protection (`OracleGuard`)
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 Whenever a customer settles a USD-priced invoice in XLM,{" "}
@@ -410,15 +452,12 @@ export default function DocsPage() {
             {/* Post-Quantum */}
             <section id="post-quantum" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                7. Zero-Downtime Upgrades &amp; Quantum-Safe Custody
+                8. Zero-Downtime Upgrades &amp; Quantum-Safe Custody
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
-                All merchant treasuries point to{" "}
-                <span className="font-mono-code text-[12.5px]">
-                  MuxPayFactory
-                </span>
-                &apos;s Protocol 28 <strong>CAP-85</strong> shared executable
-                beacon, enabling 1-transaction fleet upgrades (v1 → v2) with{" "}
+                All merchant treasuries point to the Trellis Factory&apos;s
+                Protocol 28 <strong>CAP-85</strong> shared executable beacon,
+                enabling 1-transaction fleet upgrades (v1 → v2) with{" "}
                 <strong>CAP-86</strong> sparse-map backward compatibility. On
                 v2, merchants can lock split-rule edits behind native Stellar
                 Core <strong>CAP-87 NIST FIPS 204 ML-DSA-65</strong>{" "}
@@ -430,14 +469,14 @@ export default function DocsPage() {
             {/* Live Testnet Contracts */}
             <section id="contracts" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                8. Live Protocol 30 Contracts, Proofs &amp; Fuzz Verification
+                9. Live Protocol 30 Contracts, Proofs &amp; Fuzz Verification
               </h2>
               <div className="mt-4 space-y-2.5">
                 {[
-                  { name: "MuxPayFactory (CAP-85 Beacon)", id: MUXPAY_CONFIG.factoryId },
-                  { name: "OracleGuard (Reflector + RedStone)", id: MUXPAY_CONFIG.oracleGuardId },
-                  { name: "MuxPayCctpAdapter (Circle Domain 27)", id: MUXPAY_CONFIG.cctpAdapterId },
-                  { name: "Demo Treasury (v2)", id: MUXPAY_CONFIG.demoTreasuryId },
+                  { name: "Trellis Factory (CAP-85 Beacon)", id: TRELLIS_CONFIG.factoryId },
+                  { name: "OracleGuard (Reflector + RedStone)", id: TRELLIS_CONFIG.oracleGuardId },
+                  { name: "Trellis CCTP Adapter (Circle Domain 27)", id: TRELLIS_CONFIG.cctpAdapterId },
+                  { name: "Demo Treasury (v2)", id: TRELLIS_CONFIG.demoTreasuryId },
                 ].map((c) => (
                   <a
                     key={c.id}
@@ -504,10 +543,10 @@ export default function DocsPage() {
             {/* Error Codes */}
             <section id="errors" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                9. Contract Error Reference
+                10. Contract Error Reference
               </h2>
               <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
-                MuxPay automatically translates every contract code into plain
+                Trellis automatically translates every contract code into plain
                 English inside the Dashboard and Checkout UI.
               </p>
               <div className="mt-4 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)]">
@@ -541,7 +580,7 @@ export default function DocsPage() {
                     Want the full architectural &amp; economic deep dive?
                   </div>
                   <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
-                    Read the MuxPay Whitepaper v1.0 for the complete protocol
+                    Read the Trellis Whitepaper v1.0 for the complete protocol
                     specification, threat model, and business model.
                   </p>
                 </div>

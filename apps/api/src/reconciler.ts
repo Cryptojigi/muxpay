@@ -59,7 +59,7 @@ export type ReconcileSubmitter = (
   input: ReconcileSubmissionInput
 ) => Promise<ReconcileSubmissionResult>;
 
-/** Build exact Soroban ScVal arguments for `MuxPayTreasury.reconcile_direct_deposit`. */
+/** Build exact Soroban ScVal arguments for Trellis treasury `reconcile_direct_deposit`. */
 export function buildReconcileDirectDepositArgs(
   input: ReconcileSubmissionInput
 ): xdr.ScVal[] {

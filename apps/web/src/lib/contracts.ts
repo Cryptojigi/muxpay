@@ -14,13 +14,13 @@ import {
   createVirtualAddress,
   decodeMuxId,
   decodeSacDepositEvent,
-} from "@muxpay/sdk";
+} from "@trellis/sdk";
 
 const DEMO_TREASURY_DEFAULT =
   process.env.NEXT_PUBLIC_DEMO_TREASURY_CONTRACT_ID ||
   "CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ";
 
-export const MUXPAY_CONFIG = {
+export const TRELLIS_CONFIG = {
   apiUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4001",
   rpcUrl: process.env.NEXT_PUBLIC_STELLAR_RPC_URL || STELLAR_TESTNET.rpcUrl,
   horizonUrl:
@@ -53,6 +53,8 @@ export const MUXPAY_CONFIG = {
   xlmSacId:
     process.env.NEXT_PUBLIC_XLM_SAC_ID || STELLAR_TESTNET.xlmSac,
 } as const;
+
+export const MUXPAY_CONFIG = TRELLIS_CONFIG;
 
 export const VERIFIED_TESTNET_TXS = [
   {
@@ -105,7 +107,7 @@ export const VERIFIED_TESTNET_TXS = [
   },
   {
     id: "cctp",
-    label: "MuxPayCctpAdapter Deployed (Circle CCTP Domain 27 — Prepared & Unit-Tested)",
+    label: "Trellis CCTP Adapter Deployed (Circle CCTP Domain 27 — Prepared & Unit-Tested)",
     protocol: "Circle CCTP V2",
     hash: "191255e1f9a9e5e9c60157925056c2848742d4a8ee0b4224dade4b9b157ae5a0",
   },
@@ -136,11 +138,11 @@ export async function simulateContractRead(
   method: string,
   args: xdr.ScVal[] = []
 ): Promise<unknown> {
-  const server = new rpc.Server(MUXPAY_CONFIG.rpcUrl);
+  const server = new rpc.Server(TRELLIS_CONFIG.rpcUrl);
   const contract = new Contract(contractId);
   const tx = new TransactionBuilder(dummyAccount, {
     fee: "100",
-    networkPassphrase: MUXPAY_CONFIG.networkPassphrase,
+    networkPassphrase: TRELLIS_CONFIG.networkPassphrase,
   })
     .addOperation(contract.call(method, ...args))
     .setTimeout(30)
@@ -160,7 +162,7 @@ export interface LiveLedgerTelemetry {
 
 /** Query live Stellar Protocol 30 Testnet ledger sequence & CAP-88 millisecond closeTimeMs. */
 export async function fetchLiveLedgerTelemetry(): Promise<LiveLedgerTelemetry> {
-  const latestRes = await fetch(MUXPAY_CONFIG.rpcUrl, {
+  const latestRes = await fetch(TRELLIS_CONFIG.rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getLatestLedger" }),
@@ -172,7 +174,7 @@ export async function fetchLiveLedgerTelemetry(): Promise<LiveLedgerTelemetry> {
   let closeTimeMs = Date.now();
 
   try {
-    const ledRes = await fetch(MUXPAY_CONFIG.rpcUrl, {
+    const ledRes = await fetch(TRELLIS_CONFIG.rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -229,7 +231,7 @@ export async function fetchLiveOraclePairs(): Promise<LiveOraclePairRow[]> {
     pairs.map(async (pairId) => {
       try {
         const report = (await simulateContractRead(
-          MUXPAY_CONFIG.oracleGuardId,
+          TRELLIS_CONFIG.oracleGuardId,
           "inspect_pair",
           [xdr.ScVal.scvSymbol(pairId)]
         )) as {
@@ -286,14 +288,14 @@ export async function fetchHorizonAssetFlags(
     return {
       code: "XLM",
       issuer: null,
-      sacContractId: Asset.native().contractId(MUXPAY_CONFIG.networkPassphrase),
+      sacContractId: Asset.native().contractId(TRELLIS_CONFIG.networkPassphrase),
       authRequired: false,
       authRevocable: false,
       authClawbackEnabled: false,
       risk: "LOW",
     };
   }
-  const res = await fetch(`${MUXPAY_CONFIG.horizonUrl}/accounts/${issuer}`);
+  const res = await fetch(`${TRELLIS_CONFIG.horizonUrl}/accounts/${issuer}`);
   if (!res.ok) throw new Error(`Horizon lookup failed (${res.status})`);
   const data = (await res.json()) as {
     flags?: {
@@ -307,7 +309,7 @@ export async function fetchHorizonAssetFlags(
   const authRevocable = Boolean(f.auth_revocable);
   const authClawbackEnabled = Boolean(f.auth_clawback_enabled);
   const sacContractId = new Asset(code, issuer!).contractId(
-    MUXPAY_CONFIG.networkPassphrase
+    TRELLIS_CONFIG.networkPassphrase
   );
   return {
     code,
@@ -334,7 +336,7 @@ export interface WalletBalances {
 export async function fetchWalletBalances(
   address: string
 ): Promise<WalletBalances> {
-  const res = await fetch(`${MUXPAY_CONFIG.horizonUrl}/accounts/${address}`);
+  const res = await fetch(`${TRELLIS_CONFIG.horizonUrl}/accounts/${address}`);
   if (res.status === 404) {
     return { xlm: 0, usdc: 0, funded: false };
   }
@@ -373,11 +375,11 @@ export async function fetchClaimableEscrow(
   const [xlmRaw, usdcRaw] = await Promise.all([
     simulateContractRead(treasuryId, "get_claimable_split", [
       Address.fromString(recipient).toScVal(),
-      Address.fromString(MUXPAY_CONFIG.xlmSacId).toScVal(),
+      Address.fromString(TRELLIS_CONFIG.xlmSacId).toScVal(),
     ]).catch(() => 0n) as Promise<bigint>,
     simulateContractRead(treasuryId, "get_claimable_split", [
       Address.fromString(recipient).toScVal(),
-      Address.fromString(MUXPAY_CONFIG.usdcSacId).toScVal(),
+      Address.fromString(TRELLIS_CONFIG.usdcSacId).toScVal(),
     ]).catch(() => 0n) as Promise<bigint>,
   ]);
   return {
@@ -451,7 +453,7 @@ export async function fetchLiveTreasuryPayments(
         { type: "contract", contractIds: [treasuryId] },
         {
           type: "contract",
-          contractIds: [MUXPAY_CONFIG.xlmSacId, MUXPAY_CONFIG.usdcSacId],
+          contractIds: [TRELLIS_CONFIG.xlmSacId, TRELLIS_CONFIG.usdcSacId],
           topics: [[topicTransfer, "*", topicToTreasury, "*"]],
         },
       ],
@@ -462,7 +464,7 @@ export async function fetchLiveTreasuryPayments(
       params.endLedger = endLedger;
     }
 
-    const res = await fetch(MUXPAY_CONFIG.rpcUrl, {
+    const res = await fetch(TRELLIS_CONFIG.rpcUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -552,8 +554,8 @@ export async function fetchLiveTreasuryPayments(
   const matchedReconcileTxs = new Set<string>();
   for (const ev of events) {
     if (
-      ev.contractId !== MUXPAY_CONFIG.xlmSacId &&
-      ev.contractId !== MUXPAY_CONFIG.usdcSacId
+      ev.contractId !== TRELLIS_CONFIG.xlmSacId &&
+      ev.contractId !== TRELLIS_CONFIG.usdcSacId
     ) {
       continue;
     }
@@ -567,9 +569,9 @@ export async function fetchLiveTreasuryPayments(
     }
 
     const assetCode: "XLM" | "USDC" | "TOKEN" =
-      decoded.assetContractId === MUXPAY_CONFIG.xlmSacId
+      decoded.assetContractId === TRELLIS_CONFIG.xlmSacId
         ? "XLM"
-        : decoded.assetContractId === MUXPAY_CONFIG.usdcSacId
+        : decoded.assetContractId === TRELLIS_CONFIG.usdcSacId
           ? "USDC"
           : "TOKEN";
 
@@ -628,9 +630,9 @@ export async function fetchLiveTreasuryPayments(
     }
 
     const assetCode: "XLM" | "USDC" | "TOKEN" =
-      assetAddr === MUXPAY_CONFIG.xlmSacId
+      assetAddr === TRELLIS_CONFIG.xlmSacId
         ? "XLM"
-        : assetAddr === MUXPAY_CONFIG.usdcSacId
+        : assetAddr === TRELLIS_CONFIG.usdcSacId
           ? "USDC"
           : "TOKEN";
 

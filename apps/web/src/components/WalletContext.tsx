@@ -8,9 +8,10 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { MUXPAY_CONFIG } from "@/lib/contracts";
+import { TRELLIS_CONFIG } from "@/lib/contracts";
 
-const WALLET_SESSION_KEY = "muxpay_wallet_session_v1";
+const WALLET_SESSION_KEY = "trellis_wallet_session_v1";
+const LEGACY_WALLET_SESSION_KEY = "muxpay_wallet_session_v1";
 
 interface SavedWalletSession {
   address: string;
@@ -73,7 +74,9 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   // Restore connected wallet session on page reload so refreshes NEVER log the user out
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(WALLET_SESSION_KEY);
+      const raw =
+        window.localStorage.getItem(WALLET_SESSION_KEY) ||
+        window.localStorage.getItem(LEGACY_WALLET_SESSION_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw) as SavedWalletSession;
       if (parsed?.address && parsed.address.startsWith("G")) {
@@ -128,6 +131,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
     savedWalletIdRef.current = undefined;
     try {
       window.localStorage.removeItem(WALLET_SESSION_KEY);
+      window.localStorage.removeItem(LEGACY_WALLET_SESSION_KEY);
     } catch {
       // Ignore
     }
@@ -164,7 +168,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
         StellarWalletsKit.setWallet(savedWalletIdRef.current || "varial");
       }
       const { signedTxXdr } = await StellarWalletsKit.signTransaction(txXdr, {
-        networkPassphrase: MUXPAY_CONFIG.networkPassphrase,
+        networkPassphrase: TRELLIS_CONFIG.networkPassphrase,
         address,
       });
       if (!signedTxXdr) {
@@ -188,7 +192,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
       const { signedMessage } = await StellarWalletsKit.signMessage(message, {
         address,
-        networkPassphrase: MUXPAY_CONFIG.networkPassphrase,
+        networkPassphrase: TRELLIS_CONFIG.networkPassphrase,
       });
       if (!signedMessage) {
         throw new Error("Wallet did not return a signed message.");

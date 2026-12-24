@@ -1,5 +1,5 @@
 {
-  "name": "@muxpay/web",
+  "name": "@trellis/web",
   "version": "1.0.0",
   "private": true,
   "scripts": {
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.8.0",
-    "@muxpay/sdk": "1.0.0",
+    "@trellis/sdk": "1.0.0",
     "@noble/post-quantum": "0.8.0",
     "@stellar/stellar-sdk": "17.4.0",
     "lucide-react": "^0.511.0",

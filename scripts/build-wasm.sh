@@ -6,7 +6,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$ROOT_DIR/target}"
 
-echo "=== Building all 5 MuxPay Protocol 30 Soroban Wasm contracts ==="
+echo "=== Building all 5 Trellis Protocol 30 Soroban Wasm contracts ==="
 for pkg in oracle-guard muxpay-factory muxpay-treasury-v1 muxpay-treasury-v2 muxpay-cctp-adapter; do
   echo "-> Building $pkg..."
   stellar contract build --package "$pkg"

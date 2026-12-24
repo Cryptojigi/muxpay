@@ -7,10 +7,10 @@ import os from "node:os";
 import path from "node:path";
 import { Keypair, StrKey } from "@stellar/stellar-sdk";
 import {
-  MUXPAY_WEBHOOK_SIGNATURE_HEADER,
+  TRELLIS_WEBHOOK_SIGNATURE_HEADER,
   buildWebhookRegistrationMessage,
   verifyWebhookSignature,
-} from "@muxpay/sdk";
+} from "@trellis/sdk";
 import { loadConfig } from "../config.js";
 import { inspectAssetSafety } from "../horizon.js";
 import { buildRpcFilterBatches, type IndexedEvent } from "../indexer.js";
@@ -58,7 +58,7 @@ test("HybridEventIndexer filter batcher handles >5 watched contracts and emits t
 });
 
 test("AutoReconciler builds deterministic tx_ref, deduplicates retries, and treats DepositAlreadyClaimed (#219) as success", async () => {
-  const tmpState = path.join(os.tmpdir(), `muxpay-reconciler-test-${Date.now()}.json`);
+  const tmpState = path.join(os.tmpdir(), `trellis-reconciler-test-${Date.now()}.json`);
   const cfg = {
     ...loadConfig(),
     reconcilerSecret: "",
@@ -164,7 +164,7 @@ test("WebhookDispatcher enforces owner SEP-53 signature, resolved-IP SSRF guard,
     req.on("data", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
     req.on("end", () => {
       receivedBody = Buffer.concat(chunks).toString("utf8");
-      receivedSig = String(req.headers[MUXPAY_WEBHOOK_SIGNATURE_HEADER] ?? "");
+      receivedSig = String(req.headers[TRELLIS_WEBHOOK_SIGNATURE_HEADER] ?? "");
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ received: true }));
     });
@@ -173,9 +173,9 @@ test("WebhookDispatcher enforces owner SEP-53 signature, resolved-IP SSRF guard,
   await new Promise<void>((resolve) => receiver.listen(0, "127.0.0.1", resolve));
   const addr = receiver.address();
   const port = typeof addr === "object" && addr ? addr.port : 0;
-  const hookUrl = `http://127.0.0.1:${port}/muxpay-hook`;
+  const hookUrl = `http://127.0.0.1:${port}/trellis-hook`;
 
-  const tmpWebhooks = path.join(os.tmpdir(), `muxpay-webhooks-test-${Date.now()}.json`);
+  const tmpWebhooks = path.join(os.tmpdir(), `trellis-webhooks-test-${Date.now()}.json`);
   const ownerKp = Keypair.random();
   const attackerKp = Keypair.random();
   const treasuryId = "CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ";

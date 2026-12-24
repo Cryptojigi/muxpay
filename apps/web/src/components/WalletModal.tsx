@@ -76,7 +76,7 @@ export function WalletModal({ open, onClose }: WalletModalProps) {
       title={address ? "Connected Stellar Account" : "Connect Your Stellar Wallet"}
       description={
         address
-          ? "Manage your Testnet session or top up free Testnet XLM for trying MuxPay."
+          ? "Manage your Testnet session or top up free Testnet XLM for trying Trellis."
           : "Connect Varial (Freighter), MetaMask, or any supported Stellar wallet to sign actions on Testnet."
       }
     >

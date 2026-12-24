@@ -23,9 +23,9 @@ import {
   buildCctpHookDataHex,
   inspectVirtualAddress,
   stellarContractToBytes32,
-} from "@muxpay/sdk";
+} from "@trellis/sdk";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   fetchLiveOraclePairs,
   shortAddr,
   stellarExpertContractUrl,
@@ -34,7 +34,7 @@ import {
 } from "@/lib/contracts";
 import { decimalToStroops, txSettleMuxed } from "@/lib/tx";
 import { translateError } from "@/lib/errors";
-import { MuxPayMark } from "@/components/MuxPayMark";
+import { TrellisMark } from "@/components/TrellisMark";
 import { useTheme } from "@/components/ThemeProvider";
 import { useWallet } from "@/components/WalletContext";
 import { WalletModal } from "@/components/WalletModal";
@@ -60,18 +60,27 @@ interface ReceiptState {
 }
 
 export function CheckoutWorkbench({ initialWAddress }: Props) {
-  const { theme, toggleTheme } = useTheme();
+  const { theme, setTheme, toggleTheme } = useTheme();
   const { address, signTransaction } = useWallet();
   const { notify } = useToast();
 
   // Default to the open reusable Virtual Account (#1001) so ANY user can submit a live Testnet split immediately!
   const [wAddress, setWAddress] = useState(
-    initialWAddress || MUXPAY_CONFIG.demoPayableVirtualAccount
+    initialWAddress || TRELLIS_CONFIG.demoPayableVirtualAccount
   );
+
+  useEffect(() => {
+    if (initialWAddress) {
+      setWAddress(initialWAddress);
+    }
+  }, [initialWAddress]);
   const [tab, setTab] = useState<"stellar" | "cctp">("stellar");
   const [amountInput, setAmountInput] = useState("5");
   const [payAsset, setPayAsset] = useState<"XLM" | "USDC">("XLM");
   const [returnUrl, setReturnUrl] = useState<string | null>(null);
+  const [isEmbedded, setIsEmbedded] = useState(false);
+  const [parentOrigin, setParentOrigin] = useState<string | null>(null);
+  const [itemLabel, setItemLabel] = useState<string | null>(null);
   const [evmSource, setEvmSource] = useState<"baseSepolia" | "ethereumSepolia">(
     "baseSepolia"
   );
@@ -91,7 +100,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
       .catch(() => {});
   }, []);
 
-  // Support merchant checkout query params: ?amount=25&asset=USDC&return_url=https://mystore.com/thanks
+  // Support merchant checkout query params: ?amount=25&asset=USDC&return_url=https://mystore.com/thanks&embed=1
   useEffect(() => {
     try {
       const qs = new URLSearchParams(window.location.search);
@@ -102,6 +111,30 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
       const qAsset = qs.get("asset")?.trim().toUpperCase();
       if (qAsset === "USDC" || qAsset === "XLM") {
         setPayAsset(qAsset);
+      }
+      const qEmbed = qs.get("embed")?.trim();
+      if (qEmbed === "1" || qEmbed === "true") {
+        setIsEmbedded(true);
+      }
+      const qTheme = qs.get("theme")?.trim().toLowerCase();
+      if (qTheme === "dark" || qTheme === "light") {
+        setTheme(qTheme);
+      }
+      const qItem = qs.get("item")?.trim();
+      if (qItem && qItem.length <= 80) {
+        setItemLabel(qItem);
+      }
+      const qParent = qs.get("parent_origin")?.trim();
+      if (qParent) {
+        const parsedParent = new URL(qParent);
+        const isSafeHttps = parsedParent.protocol === "https:";
+        const isLocalHttp =
+          parsedParent.protocol === "http:" &&
+          (parsedParent.hostname === "localhost" ||
+            parsedParent.hostname === "127.0.0.1");
+        if (isSafeHttps || isLocalHttp) {
+          setParentOrigin(parsedParent.origin);
+        }
       }
       const qReturn = qs.get("return_url")?.trim();
       if (qReturn) {
@@ -117,7 +150,24 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
     } catch {
       // Ignore malformed query parameters
     }
-  }, []);
+  }, [setTheme]);
+
+  const postToParent = (type: string, data?: Record<string, unknown>) => {
+    if (typeof window === "undefined" || window.parent === window) return;
+    const targetOrigin = parentOrigin || window.location.origin;
+    try {
+      window.parent.postMessage(
+        {
+          source: "trellis-checkout",
+          type,
+          data: data ?? {},
+        },
+        targetOrigin
+      );
+    } catch {
+      // Ignore cross-origin postMessage restrictions if parent navigated away
+    }
+  };
 
   const decoded = useMemo(() => {
     try {
@@ -126,7 +176,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
       return {
         ok: false as const,
         error:
-          "This payment address is not valid. Check that you copied the full MuxPay address.",
+          "This payment address is not valid. Check that you copied the full Trellis address.",
       };
     }
   }, [wAddress]);
@@ -141,7 +191,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
   }, [decoded]);
 
   const adapterBytes32 = useMemo(
-    () => stellarContractToBytes32(MUXPAY_CONFIG.cctpAdapterId),
+    () => stellarContractToBytes32(TRELLIS_CONFIG.cctpAdapterId),
     []
   );
 
@@ -213,7 +263,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
     try {
       const stroops = decimalToStroops(amountInput, 7);
       const assetSacId =
-        payAsset === "USDC" ? MUXPAY_CONFIG.usdcSacId : MUXPAY_CONFIG.xlmSacId;
+        payAsset === "USDC" ? TRELLIS_CONFIG.usdcSacId : TRELLIS_CONFIG.xlmSacId;
 
       const res = await txSettleMuxed({
         payerAddress: address,
@@ -225,11 +275,24 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
       });
 
       const paidDisplay = `${parsedAmount.toFixed(2)} ${payAsset}`;
+      const escrowedLegs = Number(res.returnValue?.escrowed_legs ?? 0);
       setReceipt({
         hash: res.hash,
         ledger: res.ledger,
         paidDisplay,
-        escrowedLegs: Number(res.returnValue?.escrowed_legs ?? 0),
+        escrowedLegs,
+      });
+      postToParent("trellis:payment.settled", {
+        txHash: res.hash,
+        ledger: res.ledger,
+        amount: parsedAmount.toFixed(2),
+        asset: payAsset,
+        paidDisplay,
+        wAddress: decoded.data.wAddress,
+        entityId: decoded.data.muxId.entityId.toString(),
+        splitRuleId: decoded.data.muxId.splitRuleId,
+        escrowedLegs,
+        explorerUrl: stellarExpertTxUrl(res.hash),
       });
       notify({
         kind: "success",
@@ -257,28 +320,43 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
     <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Minimal Distraction-Free Checkout Header */}
       <header className="sticky top-0 z-30 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-[960px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-[960px] items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
           <div className="flex items-center gap-3">
-            <Link
-              href="/"
-              className="flex items-center gap-2 text-[var(--text-primary)]"
-            >
-              <MuxPayMark className="h-[19px] w-[22px]" />
-              <span className="text-[15px] font-semibold tracking-[-0.03em]">
-                MuxPay
-              </span>
-            </Link>
-            <span className="hidden text-[var(--border-strong)] sm:inline">/</span>
-            <Link
-              href="/dashboard"
-              className="hidden items-center gap-1 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:inline-flex"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Dashboard</span>
-            </Link>
+            {isEmbedded ? (
+              <a
+                href={`/pay/${encodeURIComponent(wAddress)}?amount=${encodeURIComponent(amountInput)}&asset=${encodeURIComponent(payAsset)}${itemLabel ? `&item=${encodeURIComponent(itemLabel)}` : ""}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+                title="Open checkout in a full browser tab"
+              >
+                <span>Open full tab</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            ) : (
+              <>
+                <Link
+                  href="/"
+                  className="flex items-center gap-2 text-[var(--text-primary)]"
+                >
+                  <TrellisMark className="h-[19px] w-[22px]" />
+                  <span className="text-[15px] font-semibold tracking-[-0.03em]">
+                    Trellis
+                  </span>
+                </Link>
+                <span className="hidden text-[var(--border-strong)] sm:inline">/</span>
+                <Link
+                  href="/dashboard"
+                  className="hidden items-center gap-1 text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] sm:inline-flex"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Dashboard</span>
+                </Link>
+              </>
+            )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={(e) => toggleTheme(e)}
@@ -294,7 +372,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
             <button
               type="button"
               onClick={() => setWalletModalOpen(true)}
-              className={`flex items-center gap-2 rounded-full px-4 py-2 text-[13px] font-medium transition-opacity hover:opacity-90 ${
+              className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[12.5px] font-medium transition-opacity hover:opacity-90 sm:px-4 sm:text-[13px] ${
                 address
                   ? "border border-[var(--border-strong)] bg-[var(--bg-surface)] font-mono-code text-[12px]"
                   : "bg-[var(--cta-bg)] text-[var(--cta-text)]"
@@ -308,13 +386,13 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
       </header>
 
       {/* Main Checkout Body */}
-      <main className="mx-auto max-w-[960px] px-4 py-8 sm:px-6 sm:py-12">
+      <main className={`mx-auto max-w-[960px] px-4 sm:px-6 ${isEmbedded ? "py-5 sm:py-6" : "py-8 sm:py-12"}`}>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[12px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
-              Hosted Checkout · No Memo Needed
+              {itemLabel ? `Checkout · ${itemLabel}` : "Hosted Checkout · No Memo Needed"}
             </p>
-            <h1 className="font-editorial mt-1 text-[34px] leading-[1.06] sm:text-[44px]">
+            <h1 className={`font-editorial mt-1 leading-[1.06] ${isEmbedded ? "text-[28px] sm:text-[34px]" : "text-[34px] sm:text-[44px]"}`}>
               {decoded.ok ? (
                 <>
                   Pay Account{" "}
@@ -323,25 +401,27 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
                   </span>
                 </>
               ) : (
-                "MuxPay Checkout"
+                "Trellis Checkout"
               )}
             </h1>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setEditingAddress((v) => !v)}
-            className="text-[12.5px] font-medium text-[var(--accent)] hover:underline"
-          >
-            {editingAddress ? "Hide address input" : "Use another deposit address"}
-          </button>
+          {!isEmbedded && (
+            <button
+              type="button"
+              onClick={() => setEditingAddress((v) => !v)}
+              className="text-[12.5px] font-medium text-[var(--accent)] hover:underline"
+            >
+              {editingAddress ? "Hide address input" : "Use another deposit address"}
+            </button>
+          )}
         </div>
 
         {/* Optional Address Editor */}
         {editingAddress && (
           <div className="mb-6 rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-5">
             <label className="mb-1.5 block text-[12px] font-medium text-[var(--text-secondary)]">
-              MuxPay Virtual Payment Address
+              Trellis Virtual Payment Address
             </label>
             <input
               type="text"
@@ -369,7 +449,7 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
               </div>
               <div className="mt-0.5 font-mono-code text-[11px] text-[var(--text-muted)]">
                 Treasury {shortAddr(decoded.data.contractId, 5, 4)}
-                {decoded.data.contractId === MUXPAY_CONFIG.demoTreasuryId
+                {decoded.data.contractId === TRELLIS_CONFIG.demoTreasuryId
                   ? " (Demo)"
                   : ""}
               </div>
@@ -629,13 +709,14 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
               </span>
             </div>
             <p className="mt-1.5 text-[13px] leading-relaxed text-[var(--text-secondary)]">
-              <span className="font-mono-code text-[12px]">MuxPayCctpAdapter</span>{" "}
-              is deployed on Stellar Testnet (Domain 27) and unit-tested against{" "}
+              The Trellis CCTP adapter is deployed on Stellar Testnet (Domain 27)
+              and unit-tested against{" "}
               <span className="font-mono-code text-[12px]">BurnMessageV2</span>{" "}
               offset 376. Copy the live receiver and 79-byte{" "}
               <span className="font-mono-code text-[12px]">MUXPAY01</span>{" "}
-              hookData below to trigger an EVM burn from Base Sepolia or Ethereum
-              Sepolia (requires EVM testnet ETH + Circle testnet USDC).
+              on-chain hookData below to trigger an EVM burn from Base Sepolia
+              or Ethereum Sepolia (requires EVM testnet ETH + Circle testnet
+              USDC).
             </p>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -730,12 +811,12 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
             <div className="break-all">
               CCTP Adapter (Domain 27):{" "}
               <a
-                href={stellarExpertContractUrl(MUXPAY_CONFIG.cctpAdapterId)}
+                href={stellarExpertContractUrl(TRELLIS_CONFIG.cctpAdapterId)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-[var(--accent)] hover:underline"
               >
-                {MUXPAY_CONFIG.cctpAdapterId}
+                {TRELLIS_CONFIG.cctpAdapterId}
               </a>
             </div>
             <div className="break-all">
@@ -817,10 +898,15 @@ export function CheckoutWorkbench({ initialWAddress }: Props) {
               </a>
               <button
                 type="button"
-                onClick={() => setPayConfirmOpen(false)}
+                onClick={() => {
+                  setPayConfirmOpen(false);
+                  if (isEmbedded) {
+                    postToParent("trellis:close", { txHash: receipt.hash });
+                  }
+                }}
                 className="rounded-full border border-[var(--border-hairline)] px-5 py-2.5 text-[13px] font-medium"
               >
-                Close
+                {isEmbedded ? "Done & Return to Store" : "Close"}
               </button>
             </div>
           </div>

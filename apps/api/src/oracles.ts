@@ -1,5 +1,5 @@
 import { Contract, Keypair, TransactionBuilder, rpc, scValToNative, xdr } from "@stellar/stellar-sdk";
-import { STELLAR_TESTNET } from "@muxpay/sdk";
+import { STELLAR_TESTNET } from "@trellis/sdk";
 import type { ApiConfig } from "./config.js";
 
 export interface LiveOraclePairSnapshot {

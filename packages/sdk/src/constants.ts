@@ -46,6 +46,18 @@ export const EVM_CCTP_DOMAINS = {
   },
 } as const;
 
-/** Canonical NIST FIPS 204 domain-separation context string matching `muxpay-treasury-v2`. */
-export const MUXPAY_PQ_CONTEXT_STRING = "MUXPAY_PQ_V2";
-export const MUXPAY_CCTP_HOOK_MAGIC = "MUXPAY01";
+/**
+ * Canonical NIST FIPS 204 domain-separation context string matching the deployed
+ * Protocol 30 v2 treasury contract (`contracts/muxpay-treasury-v2`).
+ * Wire value MUST remain `"MUXPAY_PQ_V2"` for live on-chain verification compatibility.
+ */
+export const TRELLIS_PQ_CONTEXT_STRING = "MUXPAY_PQ_V2";
+export const MUXPAY_PQ_CONTEXT_STRING = TRELLIS_PQ_CONTEXT_STRING;
+
+/**
+ * Canonical 8-byte CCTP V2 hookData magic header matching the deployed
+ * Stellar Domain 27 adapter contract (`contracts/muxpay-cctp-adapter`).
+ * Wire value MUST remain `"MUXPAY01"` for live on-chain verification compatibility.
+ */
+export const TRELLIS_CCTP_HOOK_MAGIC = "MUXPAY01";
+export const MUXPAY_CCTP_HOOK_MAGIC = TRELLIS_CCTP_HOOK_MAGIC;

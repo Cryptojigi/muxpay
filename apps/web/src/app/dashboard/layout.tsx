@@ -18,20 +18,21 @@ import {
   Moon,
   Plus,
   ShieldCheck,
+  ShoppingBag,
   Split,
   Sun,
   Wallet,
   Webhook,
   X,
 } from "lucide-react";
-import { MuxPayMark } from "@/components/MuxPayMark";
+import { TrellisMark } from "@/components/TrellisMark";
 import { useTheme } from "@/components/ThemeProvider";
 import { useWallet } from "@/components/WalletContext";
 import { useTreasury } from "@/components/TreasuryContext";
 import { useToast } from "@/components/ToastContext";
 import { WalletModal } from "@/components/WalletModal";
 import { WalkthroughModal } from "@/components/WalkthroughModal";
-import { MUXPAY_CONFIG, shortAddr } from "@/lib/contracts";
+import { TRELLIS_CONFIG, shortAddr } from "@/lib/contracts";
 import { txCreateTreasury } from "@/lib/tx";
 import { translateError } from "@/lib/errors";
 
@@ -56,6 +57,7 @@ const PROTECTION_NAV: NavItem[] = [
 
 const DEVELOPERS_NAV: NavItem[] = [
   { href: "/dashboard/webhooks", label: "Webhooks & SDK", icon: Webhook },
+  { href: "/demo-store", label: "Demo Store", icon: ShoppingBag },
 ];
 
 const ALL_NAV = [...OPERATIONS_NAV, ...PROTECTION_NAV, ...DEVELOPERS_NAV];
@@ -132,9 +134,9 @@ export default function DashboardLayout({
             href="/"
             className="flex items-center gap-2.5 text-[var(--text-primary)]"
           >
-            <MuxPayMark className="h-[20px] w-[23px]" />
+            <TrellisMark className="h-[20px] w-[23px]" />
             <span className="text-[16px] font-semibold tracking-[-0.03em]">
-              MuxPay
+              Trellis
             </span>
           </Link>
           {onNavigate && (
@@ -149,12 +151,12 @@ export default function DashboardLayout({
           )}
         </div>
 
-        <div className="space-y-6 p-4">
+        <div className="space-y-4 px-3.5 py-3.5">
           <div>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Treasury
             </p>
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               {OPERATIONS_NAV.map(({ href, label, icon: Icon }) => {
                 const active =
                   href === "/dashboard"
@@ -165,7 +167,7 @@ export default function DashboardLayout({
                     key={href}
                     href={href}
                     onClick={onNavigate}
-                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors ${
                       active
                         ? "bg-[var(--accent-bg)] text-[var(--accent)]"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
@@ -180,10 +182,10 @@ export default function DashboardLayout({
           </div>
 
           <div>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Safety &amp; Controls
             </p>
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               {PROTECTION_NAV.map(({ href, label, icon: Icon }) => {
                 const active = pathname?.startsWith(href);
                 return (
@@ -191,7 +193,7 @@ export default function DashboardLayout({
                     key={href}
                     href={href}
                     onClick={onNavigate}
-                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors ${
                       active
                         ? "bg-[var(--accent-bg)] text-[var(--accent)]"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
@@ -206,10 +208,10 @@ export default function DashboardLayout({
           </div>
 
           <div>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Developers
             </p>
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               {DEVELOPERS_NAV.map(({ href, label, icon: Icon }) => {
                 const active = pathname?.startsWith(href);
                 return (
@@ -217,7 +219,7 @@ export default function DashboardLayout({
                     key={href}
                     href={href}
                     onClick={onNavigate}
-                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+                    className={`flex items-center gap-3 rounded-[10px] px-3 py-2 text-[14px] font-medium transition-colors ${
                       active
                         ? "bg-[var(--accent-bg)] text-[var(--accent)]"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
@@ -232,14 +234,14 @@ export default function DashboardLayout({
           </div>
 
           <div>
-            <p className="px-3 pb-2 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
+            <p className="px-3 pb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
               Resources
             </p>
-            <nav className="space-y-1">
+            <nav className="space-y-0.5">
               <Link
                 href="/docs"
                 onClick={onNavigate}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                className="flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
                 <BookOpen className="h-4 w-4 shrink-0" />
                 <span>Documentation</span>
@@ -247,7 +249,7 @@ export default function DashboardLayout({
               <Link
                 href="/whitepaper"
                 onClick={onNavigate}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                className="flex items-center gap-3 rounded-[10px] px-3 py-1.5 text-[13.5px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
                 <FileText className="h-4 w-4 shrink-0" />
                 <span>Whitepaper</span>
@@ -258,8 +260,8 @@ export default function DashboardLayout({
       </div>
 
       {/* Active Treasury Switcher & Network Footer */}
-      <div className="border-t border-[var(--border-hairline)] p-4">
-        <div className="mb-3 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-3 text-[12px]">
+      <div className="border-t border-[var(--border-hairline)] p-3.5">
+        <div className="mb-2 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2.5 text-[12px]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-[var(--text-muted)]">
               Active Treasury
@@ -275,8 +277,8 @@ export default function DashboardLayout({
             onChange={(e) => selectTreasury(e.target.value)}
             className="mt-1.5 w-full rounded-[8px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 py-1.5 font-mono-code text-[11px] text-[var(--text-primary)]"
           >
-            <option value={MUXPAY_CONFIG.demoTreasuryId}>
-              Demo ({shortAddr(MUXPAY_CONFIG.demoTreasuryId, 5, 4)})
+            <option value={TRELLIS_CONFIG.demoTreasuryId}>
+              Demo ({shortAddr(TRELLIS_CONFIG.demoTreasuryId, 5, 4)})
             </option>
             {userTreasuries.map((id, idx) => (
               <option key={id} value={id}>
@@ -309,7 +311,7 @@ export default function DashboardLayout({
         <Link
           href="/"
           onClick={onNavigate}
-          className="flex items-center gap-2 rounded-[10px] px-3 py-2 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+          className="flex items-center gap-2 rounded-[10px] px-3 py-1.5 text-[13px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Home</span>
@@ -368,7 +370,7 @@ export default function DashboardLayout({
               className={`flex h-9 items-center gap-1.5 rounded-full border border-[var(--accent)]/45 bg-[var(--accent-bg)] px-2.5 text-[12.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--accent)] sm:px-3 ${
                 seenWalkthrough ? "" : "mux-attention-bounce"
               }`}
-              title="How MuxPay Works — Interactive Guide"
+              title="How Trellis Works — Interactive Guide"
             >
               <HelpCircle className="h-4 w-4 shrink-0 text-[var(--accent)]" />
               <span className="hidden sm:inline">How it works</span>

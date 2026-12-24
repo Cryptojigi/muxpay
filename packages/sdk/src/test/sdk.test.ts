@@ -19,6 +19,14 @@ import {
   ML_DSA_65_PUBLIC_KEY_BYTES,
   ML_DSA_65_SIGNATURE_BYTES,
   STELLAR_TESTNET,
+  TRELLIS_PQ_CONTEXT_STRING,
+  MUXPAY_PQ_CONTEXT_STRING,
+  TRELLIS_CCTP_HOOK_MAGIC,
+  MUXPAY_CCTP_HOOK_MAGIC,
+  TRELLIS_WEBHOOK_SIGNATURE_HEADER,
+  MUXPAY_WEBHOOK_SIGNATURE_HEADER,
+  buildWebhookRegistrationMessage,
+  buildLegacyWebhookRegistrationMessage,
   signWebhookPayload,
   verifyWebhookSignature,
 } from "../index.js";
@@ -165,4 +173,21 @@ test("Webhook HMAC-SHA256 signing & constant-time verification rejects tampered 
     await verifyWebhookSignature(body, header, secret, { nowUnixSeconds: ts + 301 }),
     false
   );
+});
+
+test("Trellis rebrand exports preserve on-chain wire constants and legacy aliases", () => {
+  assert.equal(TRELLIS_PQ_CONTEXT_STRING, "MUXPAY_PQ_V2");
+  assert.equal(MUXPAY_PQ_CONTEXT_STRING, TRELLIS_PQ_CONTEXT_STRING);
+  assert.equal(TRELLIS_CCTP_HOOK_MAGIC, "MUXPAY01");
+  assert.equal(MUXPAY_CCTP_HOOK_MAGIC, TRELLIS_CCTP_HOOK_MAGIC);
+  assert.equal(TRELLIS_WEBHOOK_SIGNATURE_HEADER, "x-trellis-signature");
+  assert.equal(MUXPAY_WEBHOOK_SIGNATURE_HEADER, "x-muxpay-signature");
+
+  const params = {
+    treasuryId: "CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ",
+    url: "https://example.com/webhooks/trellis",
+    timestamp: 1798041500,
+  };
+  assert.ok(buildWebhookRegistrationMessage(params).startsWith("Trellis Webhook Registration\n"));
+  assert.ok(buildLegacyWebhookRegistrationMessage(params).startsWith("MuxPay Webhook Registration\n"));
 });

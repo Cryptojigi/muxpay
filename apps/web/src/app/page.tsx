@@ -16,10 +16,10 @@ import {
 } from "lucide-react";
 import { LandingNavbar } from "@/components/LandingNavbar";
 import { Footer } from "@/components/Footer";
-import { MUXPAY_CONFIG } from "@/lib/contracts";
+import { TRELLIS_CONFIG } from "@/lib/contracts";
 import { useToast } from "@/components/ToastContext";
 
-const ISSUE_SNIPPET = `import { createVirtualAddress, MuxKind } from "@muxpay/sdk";
+const ISSUE_SNIPPET = `import { createVirtualAddress, MuxKind } from "@trellis/sdk";
 
 // Give Customer #1042 a unique deposit address (zero setup cost)
 const { wAddress } = createVirtualAddress(
@@ -29,13 +29,13 @@ const { wAddress } = createVirtualAddress(
   1042n   // Customer / Invoice ID
 );`;
 
-const WEBHOOK_SNIPPET = `import { verifyWebhookSignature } from "@muxpay/sdk";
+const WEBHOOK_SNIPPET = `import { verifyWebhookSignature } from "@trellis/sdk";
 
 export async function POST(req: Request) {
   const body = await req.text();
-  const sig = req.headers.get("x-muxpay-signature");
+  const sig = req.headers.get("x-trellis-signature");
   const ok = await verifyWebhookSignature(
-    body, sig, process.env.MUXPAY_WEBHOOK_SECRET!
+    body, sig, process.env.TRELLIS_WEBHOOK_SECRET!
   );
   if (!ok) return new Response("Invalid signature", { status: 401 });
 
@@ -44,10 +44,19 @@ export async function POST(req: Request) {
   return Response.json({ ok: true });
 }`;
 
+const EMBED_SNIPPET = `<!-- Drop into any website: opens Trellis Checkout modal + postMessage receipt -->
+<script
+  src="https://your-trellis-host/embed.js"
+  data-w-address="${TRELLIS_CONFIG.demoPayableVirtualAccount}"
+  data-amount="5"
+  data-asset="XLM"
+  data-label="Pay with Trellis"
+></script>`;
+
 export default function LandingPage() {
   const { notify } = useToast();
   const [copiedCode, setCopiedCode] = useState(false);
-  const [devTab, setDevTab] = useState<"issue" | "webhook">("issue");
+  const [devTab, setDevTab] = useState<"issue" | "webhook" | "embed">("issue");
   const flowSectionRef = useRef<HTMLElement | null>(null);
   const [flowVisible, setFlowVisible] = useState(false);
 
@@ -66,7 +75,12 @@ export default function LandingPage() {
     return () => observer.disconnect();
   }, []);
 
-  const activeSnippet = devTab === "issue" ? ISSUE_SNIPPET : WEBHOOK_SNIPPET;
+  const activeSnippet =
+    devTab === "issue"
+      ? ISSUE_SNIPPET
+      : devTab === "webhook"
+        ? WEBHOOK_SNIPPET
+        : EMBED_SNIPPET;
 
   const handleCopyCode = async () => {
     await navigator.clipboard.writeText(activeSnippet);
@@ -114,10 +128,10 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href={`/pay/${MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+                href="/demo-store"
                 className="flex items-center justify-center gap-2 rounded-full border border-[#f4f0e6]/30 bg-[#171512]/70 px-7 py-3.5 text-[14px] font-medium text-[#f4f0e6] backdrop-blur-sm transition-colors hover:border-[#f2bc85]/70"
               >
-                <span>Preview Checkout</span>
+                <span>Try Demo Store</span>
                 <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
@@ -586,23 +600,23 @@ export default function LandingPage() {
                   sent via Hosted Checkout or a plain transfer from Stellar CLI
                   or SDK. Prefer no code? Use the{" "}
                   <strong className="font-medium text-[var(--text-primary)]">
-                    MuxPay Dashboard
+                    Trellis Dashboard
                   </strong>{" "}
                   — our full control panel built on the exact same SDK.
                 </p>
                 <div className="mt-7 flex flex-wrap items-center gap-5">
                   <Link
-                    href="/dashboard/webhooks"
+                    href="/demo-store"
                     className="inline-flex items-center gap-2 text-[14px] font-medium text-[var(--text-primary)] underline decoration-[var(--accent)] underline-offset-4 hover:text-[var(--accent)]"
                   >
-                    <span>Test Signed Webhooks in Dashboard</span>
+                    <span>Try Live 1-Line Embed Storefront</span>
                     <ArrowRight className="h-4 w-4" />
                   </Link>
                   <Link
-                    href="/docs"
+                    href="/dashboard/webhooks"
                     className="inline-flex items-center gap-1.5 text-[14px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
-                    <span>Read SDK Docs</span>
+                    <span>Test Signed Webhooks</span>
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </div>
@@ -610,7 +624,7 @@ export default function LandingPage() {
 
               <div className="min-w-0 overflow-hidden rounded-[12px] border border-[#2b2822] bg-[#171612] text-[#f4f0e6]">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#2b2822] px-3 py-2.5 sm:px-4">
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
                     <button
                       type="button"
                       onClick={() => setDevTab("issue")}
@@ -620,7 +634,7 @@ export default function LandingPage() {
                           : "text-[#9e978b] hover:text-[#f4f0e6]"
                       }`}
                     >
-                      1 · Issue an address
+                      1 · Issue address
                     </button>
                     <button
                       type="button"
@@ -631,7 +645,18 @@ export default function LandingPage() {
                           : "text-[#9e978b] hover:text-[#f4f0e6]"
                       }`}
                     >
-                      2 · Get notified
+                      2 · Webhooks
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDevTab("embed")}
+                      className={`rounded-md px-2.5 py-1 font-mono-code text-[11.5px] transition-colors ${
+                        devTab === "embed"
+                          ? "bg-[#2b2822] text-[#f2bc85]"
+                          : "text-[#9e978b] hover:text-[#f4f0e6]"
+                      }`}
+                    >
+                      3 · 1-Line Embed
                     </button>
                   </div>
                   <button
@@ -786,7 +811,7 @@ export default function LandingPage() {
             </h2>
 
             <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-[#e6dfd2]">
-              Enter the MuxPay Dashboard to create virtual accounts, configure
+              Enter the Trellis Dashboard to create virtual accounts, configure
               payout splits, and test live Stellar settlements.
             </p>
 
@@ -799,7 +824,7 @@ export default function LandingPage() {
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href={`/pay/${MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+                href={`/pay/${TRELLIS_CONFIG.demoPayableVirtualAccount}`}
                 className="flex items-center justify-center gap-2 rounded-full border border-[#f4f0e6]/30 bg-[#11100d]/65 px-7 py-3.5 text-[14px] font-medium text-[#f4f0e6] backdrop-blur-sm transition-colors hover:border-[#f2bc85]/70"
               >
                 <Globe className="h-4 w-4" />

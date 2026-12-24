@@ -27,9 +27,9 @@ interface WalkthroughStep {
 const STEPS: WalkthroughStep[] = [
   {
     badge: "1 of 6 · Overview & Live Activity",
-    title: "What is MuxPay?",
+    title: "What is Trellis?",
     summary:
-      "MuxPay gives you Virtual Bank Accounts + Automatic Revenue Splits natively on Stellar. Deploy ONE treasury contract, hand out unlimited memo-free deposit addresses, and watch live balances and incoming payments directly on Overview.",
+      "Trellis gives you Virtual Bank Accounts + Automatic Revenue Splits natively on Stellar. Deploy ONE treasury contract, hand out unlimited memo-free deposit addresses, and watch live balances and incoming payments directly on Overview.",
     bullets: [
       "Live Balances, Payments & CSV Export: see your real XLM/USDC balance, both Hosted Checkout and Direct W… transfer receipts, and export accounting CSVs in 1 click.",
       "Non-custodial instant splits: incoming funds route immediately to your operating, tax, and partner wallets — zero funds trapped in middlemen.",
@@ -43,7 +43,7 @@ const STEPS: WalkthroughStep[] = [
     badge: "2 of 6 · Virtual Accounts",
     title: "Create Unlimited Memo-Free Deposit Addresses",
     summary:
-      "In Virtual Accounts, enter a customer name or invoice reference and MuxPay derives a unique 69-character Stellar address tied to your treasury — with zero blockchain fees.",
+      "In Virtual Accounts, enter a customer name or invoice reference and Trellis derives a unique 69-character Stellar address tied to your treasury — with zero blockchain fees.",
     bullets: [
       "Ongoing Customer Account: instant, zero-gas, reusable deposit address any wallet can pay right away.",
       "One-Time Fixed Invoice: optional on-chain invoice with an exact expected amount and accounting note.",
@@ -74,7 +74,7 @@ const STEPS: WalkthroughStep[] = [
       "Customers can pay through a clean Checkout Link (/pay/...) or send XLM/USDC directly to their W… address — triggering automatic reconciliation and HMAC-signed webhooks.",
     bullets: [
       "Hosted Checkout & Direct W… Transfers: pay live with Varial/MetaMask (supports ?amount=&asset=&return_url= merchant redirects) or send directly to W… with zero memo (verified live with Stellar CLI 30.0.1).",
-      "Signed Webhooks (/dashboard/webhooks): register owner-signed endpoints with per-endpoint whsec_ secrets and verify HMAC-SHA256 deliveries via @muxpay/sdk.",
+      "Signed Webhooks (/dashboard/webhooks): register owner-signed endpoints with per-endpoint whsec_ secrets and verify HMAC-SHA256 deliveries via @trellis/sdk.",
       "Cross-Chain USDC (Circle CCTP V2): Domain 27 adapter is deployed on Testnet & unit-tested, generating live receiver + hookData for Base and Ethereum Sepolia.",
     ],
     actionLabel: "Open Webhooks & SDK",
@@ -85,7 +85,7 @@ const STEPS: WalkthroughStep[] = [
     badge: "5 of 6 · Accepted Assets & Rate Protection",
     title: "Protect Every Dollar Before Money Moves",
     summary:
-      "Before accepting a token or converting XLM to USD, MuxPay verifies both the token's issuer controls and two independent live price networks.",
+      "Before accepting a token or converting XLM to USD, Trellis verifies both the token's issuer controls and two independent live price networks.",
     bullets: [
       "Accepted Assets: queries Stellar Horizon live to reveal whether an issuer can freeze accounts, require allowlisting, or claw back funds.",
       "Rate Protection: compares Reflector and RedStone live and automatically blocks settlement if prices disagree by >5% or go stale.",
@@ -125,7 +125,7 @@ export function WalkthroughModal({ open, onClose }: WalkthroughModalProps) {
     <Modal
       open={open}
       onClose={onClose}
-      title="How MuxPay Works"
+      title="How Trellis Works"
       description="A quick 1-minute plain-English tour of every section in your dashboard."
     >
       <div className="space-y-5">

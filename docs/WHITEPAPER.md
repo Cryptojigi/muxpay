@@ -1,4 +1,4 @@
-# MuxPay Whitepaper
+# Trellis Whitepaper
 ### One Treasury. Infinite Accounts.
 **Version 1.0 · December 2026 · Built on Stellar Protocol 30 ("Bell")**
 
@@ -8,7 +8,7 @@
 
 Digital dollar payments on public blockchains have historically forced businesses into a broken trade-off. On account-based networks like Stellar, attributing payments across thousands of customers meant sharing a single address and hoping buyers remembered to attach a fragile **memo code** — a constant source of lost deposits and support tickets. On EVM chains (Ethereum, BNB Chain, Base), payment processors avoided memos by spinning up **millions of disposable private-key addresses or `CREATE2` forwarder contracts**, forcing them to manage massive hot-wallet key estates, fund every deposit address with gas, sweep funds back to HQ, and then run separate payout transactions to split revenue.
 
-**MuxPay** introduces a third model made possible by **Stellar Protocol 30 ("Bell")** and **Protocol 28 ("Adapter")**: **one non-custodial treasury contract (`C…`) capable of issuing up to 281 trillion unique, memo-free virtual deposit addresses (`W…`) at zero creation cost**. Each `W…` address deterministically embeds the payment type, revenue-split rule, and customer/invoice identifier directly inside the address itself. The moment funds arrive — whether natively on Stellar in USDC/XLM or bridged in one step from Ethereum or Base via **Circle CCTP V2 (Domain 27)** — the treasury verifies dual-source market rates, executes atomic multi-way payout splits with built-in escrow protection against frozen recipients, upgrades its entire merchant fleet in one transaction without data migration, and optionally locks critical policy changes behind **NIST FIPS 204 `ML-DSA-65` post-quantum cryptography** verified natively inside Stellar Core.
+**Trellis** introduces a third model made possible by **Stellar Protocol 30 ("Bell")** and **Protocol 28 ("Adapter")**: **one non-custodial treasury contract (`C…`) capable of issuing up to 281 trillion unique, memo-free virtual deposit addresses (`W…`) at zero creation cost**. Each `W…` address deterministically embeds the payment type, revenue-split rule, and customer/invoice identifier directly inside the address itself. The moment funds arrive — whether natively on Stellar in USDC/XLM or bridged in one step from Ethereum or Base via **Circle CCTP V2 (Domain 27)** — the treasury verifies dual-source market rates, executes atomic multi-way payout splits with built-in escrow protection against frozen recipients, upgrades its entire merchant fleet in one transaction without data migration, and optionally locks critical policy changes behind **NIST FIPS 204 `ML-DSA-65` post-quantum cryptography** verified natively inside Stellar Core.
 
 ---
 
@@ -28,31 +28,31 @@ Today you run into **five concrete failures**:
 
 ### The Armored Vault Analogy
 - **Old EVM/BEP-20 checkout:** Build a disposable mailbox (`0x…`) with its own private key for every buyer, then send an armored truck with gas to unlock and empty each mailbox back to HQ.
-- **MuxPay on Stellar Protocol 30:** Build **one armored HQ vault (`C…`)** with **millions of uniquely numbered mail slots (`W…`)** machined directly into the wall. Zero extra private keys. Zero sweeping. Zero memos. The second money drops through slot `#1042`, the vault immediately knows who paid and splits the cash across every partner in ~5 seconds.
+- **Trellis on Stellar Protocol 30:** Build **one armored HQ vault (`C…`)** with **millions of uniquely numbered mail slots (`W…`)** machined directly into the wall. Zero extra private keys. Zero sweeping. Zero memos. The second money drops through slot `#1042`, the vault immediately knows who paid and splits the cash across every partner in ~5 seconds.
 
 ---
 
 ## 2. Architecture Overview
 
-MuxPay is composed of **five modular Soroban smart contracts** (`soroban-sdk 30.0.0`, zero `unsafe` code, zero `.unwrap()` / `.expect()` / `panic!` on production paths), a shared pure-Rust library (`muxpay-common`), a strict TypeScript SDK (`@muxpay/sdk`), an optional off-chain operations server (`@muxpay/api`), and a mobile-first Merchant Dashboard + Hosted Checkout (`@muxpay/web`).
+Trellis is composed of **five modular Soroban smart contracts** (`soroban-sdk 30.0.0`, zero `unsafe` code, zero `.unwrap()` / `.expect()` / `panic!` on production paths), a shared pure-Rust library (`crates/muxpay-common`), a strict TypeScript SDK (`@trellis/sdk`), an optional off-chain operations server (`@trellis/api`), a 1-line drop-in embed widget (`/embed.js`), and a mobile-first Merchant Dashboard + Hosted Checkout (`@trellis/web`).
 
 ```text
   Payers (Varial / MetaMask / Base / Ethereum)
         │
-        ├── Native Stellar Payment (USDC or XLM) ─────────────────────┐
-        │                                                             ▼
-        └── EVM USDC Burn (Circle CCTP V2) ──► MuxPayCctpAdapter ──► MuxPayTreasury (v2)
-                                                (Domain 27)           │  ▲
-                                                                      │  │ CAP-85 Shared Beacon
-                                                                      │  │ (1-Tx Fleet Upgrade)
-                                                                      │  └── MuxPayFactory
-                                                                      │
-                                                                      ├──► OracleGuard
-                                                                      │    (Reflector + RedStone)
-                                                                      │
-                                                                      └──► Atomic Splits (1..8 legs)
-                                                                           ├── Paid directly (SAC transfer)
-                                                                           └── Failed leg → ClaimableSplit Escrow
+        ├── Native Stellar Payment (USDC or XLM) ─────────────────────────┐
+        │                                                                 ▼
+        └── EVM USDC Burn (Circle CCTP V2) ──► Trellis CCTP Adapter ──► Trellis Treasury (v2)
+                                               (muxpay-cctp-adapter,      │  ▲  (muxpay-treasury-v2)
+                                                Domain 27)                │  │ CAP-85 Shared Beacon
+                                                                          │  │ (1-Tx Fleet Upgrade)
+                                                                          │  └── Trellis Factory
+                                                                          │      (muxpay-factory)
+                                                                          ├──► OracleGuard
+                                                                          │    (Reflector + RedStone)
+                                                                          │
+                                                                          └──► Atomic Splits (1..8 legs)
+                                                                               ├── Paid directly (SAC transfer)
+                                                                               └── Failed leg → ClaimableSplit Escrow
 ```
 
 ### Core Contracts
@@ -69,7 +69,7 @@ MuxPay is composed of **five modular Soroban smart contracts** (`soroban-sdk 30.
 ### 3.1 CAP-84 Programmable Virtual Deposit Addresses (`W…`)
 Stellar Protocol 30's **CAP-84** introduces 69-character StrKey addresses starting with `W` (version byte `0xB0`, encoding a 32-byte contract hash + a 64-bit unsigned integer `mux_id` + CRC16-XMODEM checksum).
 
-MuxPay treats that 64-bit `mux_id` as a deterministic, self-describing routing header:
+Trellis treats that 64-bit `mux_id` as a deterministic, self-describing routing header:
 
 ```text
 Bit:    63 .. 60        59 .. 48            47 .. 0
@@ -93,15 +93,15 @@ Bit:    63 .. 60        59 .. 48            47 .. 0
 
 ### 3.2 Dual-Rail Settlement & Unstoppable Push-with-Pull-Escrow Splits
 
-MuxPay supports **both** ways users pay in the real world:
-- **Rail A (`settle_muxed` & `settle_from_cctp`):** Atomic checkout where the customer (or `MuxPayCctpAdapter`) invokes the treasury directly, triggering live multi-oracle FX conversion (if needed) and instant payout distribution in one ledger close (~5 seconds).
+Trellis supports **both** ways users pay in the real world:
+- **Rail A (`settle_muxed` & `settle_from_cctp`):** Atomic checkout where the customer (or the Trellis CCTP Adapter, `muxpay-cctp-adapter`) invokes the treasury directly, triggering live multi-oracle FX conversion (if needed) and instant payout distribution in one ledger close (~5 seconds).
 - **Rail B (`reconcile_direct_deposit`):** Handles customers who simply copy a `W…` address and send raw USDC/XLM from any Stellar wallet with zero memo. To prevent double-counting or draining escrowed funds, Rail B enforces a strict **mathematical solvency invariant** on-chain:
   $$\text{reconcile\_amount} \le \text{token.balance}(\text{treasury}) - \text{AccountedBalance}(\text{asset})$$
   paired with per-transaction replay protection (`DirectDepositClaimed(tx_ref)`).
 
 **Conservation-Guaranteed Split Math & Escrow Fallback:**
 - Split rules accept `1..=8` recipients whose weights sum to exactly `10,000` basis points (`100.00%`). All arithmetic uses checked integer division (`checked_mul` / `checked_div`), routing any sub-stroop dust remainder deterministically to recipient index `0` so $\sum \text{payouts} \equiv \text{gross\_amount}$ always holds (verified via `proptest` and `cargo-fuzz`).
-- When distributing funds, MuxPay calls `token.try_transfer(...)` for each leg. If a secondary recipient lacks a trustline or has been frozen by a regulated issuer (`auth_revocable: true`, such as Circle USDC), **the customer's payment does not revert**. Instead, only that recipient's slice is credited to `ClaimableSplit(recipient, asset)` and `AccountedBalance(asset)`, emitting `SplitEscrowed` so the recipient can call `claim_escrowed_split` once their wallet is ready.
+- When distributing funds, Trellis calls `token.try_transfer(...)` for each leg. If a secondary recipient lacks a trustline or has been frozen by a regulated issuer (`auth_revocable: true`, such as Circle USDC), **the customer's payment does not revert**. Instead, only that recipient's slice is credited to `ClaimableSplit(recipient, asset)` and `AccountedBalance(asset)`, emitting `SplitEscrowed` so the recipient can call `claim_escrowed_split` once their wallet is ready.
 
 ---
 
@@ -122,13 +122,13 @@ Following Stellar's DeFi security mandate (*"Never trust a single price feed for
 
 ### 3.4 Circle CCTP V2 Domain 27 — Cross-Chain Adapter (Prepared & Unit-Tested)
 
-`MuxPayCctpAdapter` is deployed on Stellar Testnet (Domain `27`), unit-tested against verified `BurnMessageV2` offset `376`, and fuzz-tested (`2,825,777` runs, `0` crashes) so EVM USDC burns can settle directly into Stellar virtual accounts (note: no live EVM Sepolia burn is executed in this Testnet demo):
+The **Trellis CCTP Adapter** (`muxpay-cctp-adapter`) is deployed on Stellar Testnet (Domain `27`), unit-tested against verified `BurnMessageV2` offset `376`, and fuzz-tested (`2,825,777` runs, `0` crashes) so EVM USDC burns can settle directly into Stellar virtual accounts (note: no live EVM Sepolia burn is executed in this Testnet demo):
 
-1. On Base Sepolia (Domain `6`) or Ethereum Sepolia (Domain `0`), the payer calls Circle's `TokenMessengerV2.depositForBurnWithHook` targeting Stellar **Domain `27`**, setting `mintRecipient` and `destinationCaller` to `MuxPayCctpAdapter`'s 32-byte contract ID, and passing a canonical **79-byte `hookData`** payload:
+1. On Base Sepolia (Domain `6`) or Ethereum Sepolia (Domain `0`), the payer calls Circle's `TokenMessengerV2.depositForBurnWithHook` targeting Stellar **Domain `27`**, setting `mintRecipient` and `destinationCaller` to the Trellis CCTP Adapter's (`muxpay-cctp-adapter`) 32-byte contract ID, and passing a canonical **79-byte `hookData`** payload:
    ```text
    magic: "MUXPAY01" (8 bytes) || w_len: 0x0045 (2 bytes) || w_strkey (69 ASCII bytes)
    ```
-2. Once Circle Iris attests the burn, `MuxPayCctpAdapter.receive_and_settle(message, attestation)` executes atomically:
+2. Once Circle Iris attests the burn, Trellis CCTP Adapter (`muxpay-cctp-adapter`) executes `receive_and_settle(message, attestation)` atomically:
    - Verifies `MessageV2` header (`version == 1`, `destDomain == 27`, `recipient == TokenMessengerMinter`) and `BurnMessageV2` (`mintRecipient == self`).
    - Reads `hookData` at verified global byte offset **`376`** and runs the panic-free pure-Rust `W…` validator.
    - Verifies `factory.is_registered_treasury(target_treasury)` to prevent unauthorized routing.
@@ -139,16 +139,16 @@ Following Stellar's DeFi security mandate (*"Never trust a single price feed for
 
 ### 3.5 Protocol 28 Atomic Fleet Upgrades (CAP-85) & Zero-Migration Schema Evolution (CAP-86)
 
-Every merchant treasury deployed via `MuxPayFactory.create_treasury` points to a **CAP-85 Shared Executable Reference** (`ContractExecutable::ExternalRef { owner: factory, tag: "treasury_v1" }`).
+Every merchant treasury deployed via **Trellis Factory** (`muxpay-factory`) `create_treasury` points to a **CAP-85 Shared Executable Reference** (`ContractExecutable::ExternalRef { owner: factory, tag: "treasury_v1" }`).
 
-- **1-Transaction Fleet Upgrade:** When a security improvement or new feature ships, calling `MuxPayFactory.upgrade_fleet(v2_wasm_hash, 2)` atomically upgrades **every** merchant treasury on Stellar simultaneously.
+- **1-Transaction Fleet Upgrade:** When a security improvement or new feature ships, calling Trellis Factory's `upgrade_fleet(v2_wasm_hash, 2)` atomically upgrades **every** merchant treasury on Stellar simultaneously.
 - **Zero-Migration Backward Compatibility (CAP-86):** Because all persistent structs (`TreasuryConfig`, `InvoiceRecord`) are named `#[contracttype]` maps, upgrading from `v1` to `v2` appends new `Option<T>` fields (`pq_public_key`, `pq_threshold`, `pq_nonce`, `memo_tag`). Protocol 28's `sparse_map_unpack_to_slice` reads pre-upgrade `v1` records directly on `v2` with new fields defaulted to `None`, avoiding migration scripts, downtime, or broken payment links.
 
 ---
 
 ### 3.6 Protocol 30 Native Post-Quantum Custody (CAP-87 `ML-DSA-65`)
 
-Standard Ed25519 keys are vulnerable to future cryptographically relevant quantum computers ("harvest now, forge later"). Under `MuxPayTreasury v2`, merchants can opt into **NIST FIPS 204 `ML-DSA-65`** policy protection:
+Standard Ed25519 keys are vulnerable to future cryptographically relevant quantum computers ("harvest now, forge later"). Under **Trellis Treasury v2** (`muxpay-treasury-v2`), merchants can opt into **NIST FIPS 204 `ML-DSA-65`** policy protection:
 
 1. `enable_pq_guard(pq_public_key: BytesN<1952>, threshold: i128)` locks the treasury so standard `upsert_split_rule` calls automatically reject with `PostQuantumAuthRequired (#223)`.
 2. Any subsequent split-rule update must call `upsert_split_rule_pq(...)` with a 3,309-byte `ML-DSA-65` signature over the contract's canonical domain-bound payload:
@@ -165,23 +165,23 @@ Standard Ed25519 keys are vulnerable to future cryptographically relevant quantu
 
 ## 4. Security Engineering & Verification Standards
 
-MuxPay is built to institutional smart-contract standards:
+Trellis is built to institutional smart-contract standards:
 - **Compiler & Lint Discipline:** `#![deny(unsafe_code)]`, `clippy::all`, `clippy::unwrap_used`, `clippy::expect_used`, and `clippy::panic` denied across production contract paths (`0` warnings).
 - **Unit, Property & Full-Wasm Integration Tests:** `22/22` Rust tests passing, including `proptest` invariants on split conservation and `MuxId` round-trips, cross-language `W…` test vectors matching `@stellar/stellar-sdk@17.4.0`, and real compiled `v1.wasm → v2.wasm` CAP-85/86/87 integration tests.
 - **4 Dedicated `cargo-fuzz` Targets (`8,156,205` Runs · `0` Crashes):** `fuzz_strkey_validator` (`4,990,139` runs), `fuzz_cctp_hookdata_parser` (`2,825,777` runs), `fuzz_oracle_aggregator` (`176,595` runs), and `fuzz_split_math` (`163,694` runs) all completed with `0` crashes (`60s` per target, `libFuzzer`). Cross-machine reproducible Wasm build confirmed across Oracle Linux and WSL (`muxpay_cctp_adapter.wasm` SHA-256 `922c58f7f5d686974f28b739131412bbb82c36dae016c914f7a55f2a135634de`).
 - **Signed Webhook & SSRF Security:** Each webhook endpoint requires an on-chain treasury owner SEP-53 wallet signature, receives a unique per-endpoint `whsec_…` HMAC-SHA256 secret (returned once), and validates resolved DNS IPs before every outbound request to block private, loopback, and cloud metadata ranges.
 - **Zero Client Secret Exposure:** All frontend bundles contain strictly public contract IDs and RPC URLs (`NEXT_PUBLIC_*`). `RECONCILER_SECRET`, `RELAYER_SIGNER_SECRET`, and per-endpoint webhook secrets exist exclusively server-side in `apps/api`.
-- **Asset Flag Hygiene:** Before merchants enable any Stellar asset, MuxPay inspects live Horizon issuer flags (`auth_required`, `auth_revocable`, `auth_clawback_enabled`) and flags regulated/freeze-capable assets clearly.
+- **Asset Flag Hygiene:** Before merchants enable any Stellar asset, Trellis inspects live Horizon issuer flags (`auth_required`, `auth_revocable`, `auth_clawback_enabled`) and flags regulated/freeze-capable assets clearly.
 
 ---
 
 ## 5. Business Model & Real-World Sustainability
 
-MuxPay follows the proven **Open-Core Non-Custodial Rail** model (comparable to Squads Pro and Relay.link):
+Trellis follows the proven **Open-Core Non-Custodial Rail** model (comparable to Squads Pro and Relay.link):
 
 1. **Core Smart Contracts — 0% Protocol Fee:** Merchants pay only Stellar's microscopic network fee (~`0.002 XLM`), maximizing trust, open-source adoption, and developer composability.
 2. **Managed Cross-Chain & Gasless Relaying (`$0.25 + 0.10%` per relayed checkout):** Payers arriving with USDC from Base or Ethereum (or paying gasless without holding XLM) get guaranteed 1-click Circle CCTP attestation & fee-sponsored settlement — still >95% cheaper than card processing (`2.9% + $0.30`).
-3. **MuxPay Cloud B2B SaaS (`$0` Starter → `$49–$149/mo` Pro):** Non-custodial merchant operations suite providing 24/7 Rail B direct-deposit auto-reconciliation, guaranteed webhook delivery, custom-branded `/pay` checkout pages, team roles, and QuickBooks/CSV accounting exports.
+3. **Trellis Cloud B2B SaaS (`$0` Starter → `$49–$149/mo` Pro):** Non-custodial merchant operations suite providing 24/7 Rail B direct-deposit auto-reconciliation, guaranteed webhook delivery, custom-branded `/pay` checkout pages, team roles, and QuickBooks/CSV accounting exports.
 
 ---
 
@@ -192,10 +192,10 @@ Every claim in this whitepaper is verifiable today on **Stellar Protocol 30 ("Be
 | Component / Proof | Address / Transaction Hash |
 | :--- | :--- |
 | **OracleGuard Contract** | `CB5TP4F2U3CPG62ZKXRWZEEETPFGOWWW6SCNBAD2MRGXQMW5V2H5OJS3` |
-| **MuxPayFactory (CAP-85 Beacon)** | `CCYMKTH7RI5CKELOHANWQ5OS5VX6FYFMEO3POQLWQJZNPDOFK524AAKF` |
-| **MuxPayCctpAdapter (Domain 27)** | `CBULRX6DYI42LAHRN2AVCHTZEQ2PZ4547DAFCUKTIZOVZKKU4MSAVBCV` |
+| **Trellis Factory (`muxpay-factory`, CAP-85 Beacon)** | `CCYMKTH7RI5CKELOHANWQ5OS5VX6FYFMEO3POQLWQJZNPDOFK524AAKF` |
+| **Trellis CCTP Adapter (`muxpay-cctp-adapter`, Domain 27)** | `CBULRX6DYI42LAHRN2AVCHTZEQ2PZ4547DAFCUKTIZOVZKKU4MSAVBCV` |
 | **Demo Treasury (v1 → v2)** | `CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ` |
-| **Live Hosted Backend API (Oracle VM HTTPS)** | `https://muxpay-api.140-238-84-124.sslip.io/health` |
+| **Live Hosted Backend API (Oracle VM HTTPS)** | `https://trellis-api.140-238-84-124.sslip.io/health` |
 | **Plain Direct CLI XLM Transfer to `W…` (#1001, Zero Memo)** | `c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff` |
 | **Non-Owner Reconciler Appointed (`set_reconciler`)** | `b838607c3c19a006e23e7eb1a89cd212ffdaa30f1cfa0bb8ec4249693887ef14` |
 | **Rail B Auto-Reconcile & Split (`3.00 XLM` → `2.40 / 0.45 / 0.15`)** | `57250f59aa4906469a04b7c392d9989ba562557e4d9f0c5bace12281b8567e61` |
@@ -209,6 +209,6 @@ Every claim in this whitepaper is verifiable today on **Stellar Protocol 30 ("Be
 
 ## 7. Roadmap
 
-- **Phase 1 (Complete — Dec 2026):** All 6 Protocol 30 Soroban contracts live on Testnet (`22/22` tests, `8,156,205` fuzz runs with `0` crashes), TypeScript SDK (`@muxpay/sdk`), Topic-Filtered CAP-88 Event Indexer, Rail B Auto-Reconciler, SEP-53/SSRF Signed Webhook Dispatcher hosted on Oracle VM HTTPS, full Varial/MetaMask Dashboard + Hosted Checkout (`?amount=&asset=&return_url=`), 1-click CSV export, interactive walkthrough, documentation & whitepaper.
-- **Phase 2 (Q1 2027):** External smart-contract security audit, live Base/Ethereum Mainnet Circle CCTP relayer SLA, Stellar Registry verified reproducible releases, public `npmjs.com` release of `@muxpay/sdk`, and Stellar Community Fund (SCF) Mainnet launch.
+- **Phase 1 (Complete — Dec 2026):** All 6 Protocol 30 Soroban contracts live on Testnet (`22/22` tests, `8,156,205` fuzz runs with `0` crashes), TypeScript SDK (`@trellis/sdk`), 1-line drop-in embed widget (`/embed.js`) + interactive demo storefront (`/demo-store`), 1-command `npm run demo` proof runner, Topic-Filtered CAP-88 Event Indexer, Rail B Auto-Reconciler, SEP-53/SSRF Signed Webhook Dispatcher hosted on Oracle VM HTTPS, full Varial/MetaMask Dashboard + Hosted Checkout (`?amount=&asset=&return_url=`), 1-click CSV export, interactive walkthrough, documentation & whitepaper.
+- **Phase 2 (Q1 2027):** External smart-contract security audit, live Base/Ethereum Mainnet Circle CCTP relayer SLA, Stellar Registry verified reproducible releases, public `npmjs.com` release of `@trellis/sdk`, and Stellar Community Fund (SCF) Mainnet launch.
 - **Phase 3 (Q2 2027):** Branded merchant checkout domains, QuickBooks/Xero ERP accounting sync, team RBAC controls, and opt-in DeFi yield routing for idle reserves.

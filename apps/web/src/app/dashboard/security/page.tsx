@@ -14,15 +14,15 @@ import {
 import {
   ML_DSA_65_PUBLIC_KEY_BYTES,
   ML_DSA_65_SIGNATURE_BYTES,
-  MUXPAY_PQ_CONTEXT_STRING,
+  TRELLIS_PQ_CONTEXT_STRING,
   generateMlDsa65Keypair,
   signMlDsa65PolicyPayload,
   verifyMlDsa65PolicyPayload,
   type PostQuantumKeypair,
-} from "@muxpay/sdk";
+} from "@trellis/sdk";
 import { xdr } from "@stellar/stellar-sdk";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   VERIFIED_TESTNET_TXS,
   simulateContractRead,
   stellarExpertContractUrl,
@@ -95,12 +95,12 @@ export default function SecurityUpgradesPage() {
     const load = async () => {
       try {
         const [fCfg, implVer, inv] = await Promise.all([
-          simulateContractRead(MUXPAY_CONFIG.factoryId, "config") as Promise<{
+          simulateContractRead(TRELLIS_CONFIG.factoryId, "config") as Promise<{
             current_version: number;
             deployed_count: bigint;
           }>,
           simulateContractRead(activeTreasuryId, "impl_version") as Promise<number>,
-          simulateContractRead(MUXPAY_CONFIG.demoTreasuryId, "get_invoice", [
+          simulateContractRead(TRELLIS_CONFIG.demoTreasuryId, "get_invoice", [
             xdr.ScVal.scvU64(xdr.Uint64.fromString("281474976711698")),
           ]) as Promise<{
             expected_amount: bigint;
@@ -497,7 +497,7 @@ export default function SecurityUpgradesPage() {
                     : "Not locked yet"}
                 </span>
               </div>
-              <div>Domain context: &quot;{MUXPAY_PQ_CONTEXT_STRING}&quot;</div>
+              <div>Domain context: &quot;{TRELLIS_PQ_CONTEXT_STRING}&quot;</div>
               <div>
                 Signature size:{" "}
                 {sigHex
@@ -547,12 +547,12 @@ export default function SecurityUpgradesPage() {
             <div className="pt-1 font-mono-code text-[11px] text-[var(--text-muted)]">
               Factory:{" "}
               <a
-                href={stellarExpertContractUrl(MUXPAY_CONFIG.factoryId)}
+                href={stellarExpertContractUrl(TRELLIS_CONFIG.factoryId)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-[var(--accent)] hover:underline"
               >
-                {MUXPAY_CONFIG.factoryId}
+                {TRELLIS_CONFIG.factoryId}
               </a>
             </div>
           </div>

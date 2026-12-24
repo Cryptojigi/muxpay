@@ -13,8 +13,11 @@ import {
   ShieldCheck,
   Webhook,
 } from "lucide-react";
-import { buildWebhookRegistrationMessage } from "@muxpay/sdk";
-import { MUXPAY_CONFIG, shortAddr } from "@/lib/contracts";
+import {
+  buildLegacyWebhookRegistrationMessage,
+  buildWebhookRegistrationMessage,
+} from "@trellis/sdk";
+import { TRELLIS_CONFIG, shortAddr } from "@/lib/contracts";
 import { useWallet } from "@/components/WalletContext";
 import { useTreasury } from "@/components/TreasuryContext";
 import { useToast } from "@/components/ToastContext";
@@ -44,13 +47,13 @@ interface DeliveryLog {
   deliveredAt: string;
 }
 
-const VERIFY_HANDLER_SNIPPET = `import { verifyWebhookSignature } from "@muxpay/sdk";
+const VERIFY_HANDLER_SNIPPET = `import { verifyWebhookSignature } from "@trellis/sdk";
 
 export async function POST(req: Request) {
   const rawBody = await req.text();
-  const sig = req.headers.get("x-muxpay-signature");
+  const sig = req.headers.get("x-trellis-signature");
 
-  const valid = await verifyWebhookSignature(rawBody, sig, process.env.MUXPAY_WEBHOOK_SECRET!);
+  const valid = await verifyWebhookSignature(rawBody, sig, process.env.TRELLIS_WEBHOOK_SECRET!);
   if (!valid) return new Response("Invalid signature", { status: 401 });
 
   const { type, data } = JSON.parse(rawBody);
@@ -69,6 +72,7 @@ export default function DashboardWebhooksPage() {
   const [endpoints, setEndpoints] = useState<PublicEndpoint[]>([]);
   const [deliveries, setDeliveries] = useState<DeliveryLog[]>([]);
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
+  const [apiService, setApiService] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   // Register form (owner wallet signature)
@@ -91,14 +95,21 @@ export default function DashboardWebhooksPage() {
   const loadWebhooks = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(
-        `${MUXPAY_CONFIG.apiUrl}/api/webhooks?treasury=${encodeURIComponent(activeTreasuryId)}`
-      );
+      const [res, healthRes] = await Promise.all([
+        fetch(
+          `${TRELLIS_CONFIG.apiUrl}/api/webhooks?treasury=${encodeURIComponent(activeTreasuryId)}`
+        ),
+        fetch(`${TRELLIS_CONFIG.apiUrl}/health`).catch(() => null),
+      ]);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as {
         endpoints?: PublicEndpoint[];
         deliveries?: DeliveryLog[];
       };
+      if (healthRes && healthRes.ok) {
+        const health = (await healthRes.json()) as { service?: string };
+        if (health.service) setApiService(health.service);
+      }
       setEndpoints(data.endpoints ?? []);
       setDeliveries(data.deliveries ?? []);
       setApiOnline(true);
@@ -149,14 +160,19 @@ export default function DashboardWebhooksPage() {
     setRevealedSecret(null);
     try {
       const timestamp = Math.floor(Date.now() / 1000);
-      const canonical = buildWebhookRegistrationMessage({
+      const regParams = {
         treasuryId: activeTreasuryId,
         url: trimmed,
         timestamp,
-      });
+      };
+      // Preserve live compatibility if connected to the pre-rebrand hosted Oracle VM API
+      const canonical =
+        apiService === "muxpay-api"
+          ? buildLegacyWebhookRegistrationMessage(regParams)
+          : buildWebhookRegistrationMessage(regParams);
       const signature = await signMessage(canonical);
 
-      const res = await fetch(`${MUXPAY_CONFIG.apiUrl}/api/webhooks`, {
+      const res = await fetch(`${TRELLIS_CONFIG.apiUrl}/api/webhooks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -207,7 +223,7 @@ export default function DashboardWebhooksPage() {
 
     setSendingTest(true);
     try {
-      const res = await fetch(`${MUXPAY_CONFIG.apiUrl}/api/webhooks/test`, {
+      const res = await fetch(`${TRELLIS_CONFIG.apiUrl}/api/webhooks/test`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -244,7 +260,7 @@ export default function DashboardWebhooksPage() {
       notify({
         kind: "error",
         title: "Test send failed",
-        message: err instanceof Error ? err.message : "Make sure muxpay-api is reachable.",
+        message: err instanceof Error ? err.message : "Make sure trellis-api is reachable.",
       });
     } finally {
       setSendingTest(false);
@@ -286,7 +302,7 @@ export default function DashboardWebhooksPage() {
           <div>
             <span className="font-semibold text-[var(--text-primary)]">
               Indexer API not reachable at{" "}
-              <span className="font-mono-code text-[12px]">{MUXPAY_CONFIG.apiUrl}</span>.
+              <span className="font-mono-code text-[12px]">{TRELLIS_CONFIG.apiUrl}</span>.
             </span>{" "}
             Start the backend with{" "}
             <span className="font-mono-code text-[12px]">npm run dev:api</span> or
@@ -359,7 +375,7 @@ export default function DashboardWebhooksPage() {
                 </span>
               </div>
               <div className="break-all font-mono-code text-[11px] text-[var(--text-secondary)]">
-                <span className="text-[var(--text-muted)]">X-MuxPay-Signature: </span>
+                <span className="text-[var(--text-muted)]">X-Trellis-Signature: </span>
                 {testResult.signatureHeader}
               </div>
               {testResult.ephemeralSecret && (
@@ -409,7 +425,7 @@ export default function DashboardWebhooksPage() {
               type="url"
               value={regUrl}
               onChange={(e) => setRegUrl(e.target.value)}
-              placeholder="https://api.yourapp.com/webhooks/muxpay"
+              placeholder="https://api.yourapp.com/webhooks/trellis"
               className="min-w-0 flex-1 rounded-[10px] border border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-3.5 py-2.5 font-mono-code text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
             <button
@@ -487,7 +503,7 @@ export default function DashboardWebhooksPage() {
         <div className="flex items-center justify-between border-b border-[#2b2822] px-4 py-3 sm:px-5">
           <div className="flex items-center gap-2 font-mono-code text-[12px] text-[#b5aea0]">
             <Webhook className="h-3.5 w-3.5 text-[#f2bc85]" />
-            <span>app/api/webhooks/muxpay/route.ts</span>
+            <span>app/api/webhooks/trellis/route.ts</span>
           </div>
           <button
             type="button"

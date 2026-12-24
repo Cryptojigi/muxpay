@@ -1,5 +1,5 @@
 {
-  "name": "muxpay-monorepo",
+  "name": "trellis-monorepo",
   "version": "1.0.0",
   "private": true,
   "workspaces": [
@@ -10,12 +10,13 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "build:sdk": "npm --workspace=@muxpay/sdk run build",
-    "test:sdk": "npm --workspace=@muxpay/sdk run test",
-    "test:api": "npm run build:sdk && npm --workspace=@muxpay/api run test",
-    "dev:api": "npm run build:sdk && npm --workspace=@muxpay/api run dev",
-    "dev:web": "npm run build:sdk && npm --workspace=@muxpay/web run dev",
-    "build:web": "npm run build:sdk && npm --workspace=@muxpay/web run build",
-    "start": "npm run build:sdk && npm --workspace=@muxpay/web run dev"
+    "build:sdk": "npm --workspace=@trellis/sdk run build",
+    "test:sdk": "npm --workspace=@trellis/sdk run test",
+    "test:api": "npm run build:sdk && npm --workspace=@trellis/api run test",
+    "dev:api": "npm run build:sdk && npm --workspace=@trellis/api run dev",
+    "dev:web": "npm run build:sdk && npm --workspace=@trellis/web run dev",
+    "build:web": "npm run build:sdk && npm --workspace=@trellis/web run build",
+    "demo": "npm run build:sdk && node scripts/demo.mjs",
+    "start": "npm run build:sdk && npm --workspace=@trellis/web run dev"
   }
 }

@@ -6,12 +6,12 @@ import { WalletProvider } from "@/components/WalletContext";
 import { TreasuryProvider } from "@/components/TreasuryContext";
 
 export const metadata: Metadata = {
-  title: "MuxPay — One treasury. Infinite accounts.",
+  title: "Trellis — One treasury. Infinite accounts.",
   description:
     "Give every customer and invoice a unique, memo-free deposit address on Stellar. Split incoming revenue automatically and accept USDC across chains.",
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("muxpay-theme")==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("trellis-theme")||localStorage.getItem("muxpay-theme");if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

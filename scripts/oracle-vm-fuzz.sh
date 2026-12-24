@@ -7,7 +7,7 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR/fuzz"
 
 SECONDS_PER_TARGET="${1:-60}"
-echo "=== Running MuxPay cargo-fuzz security suite (${SECONDS_PER_TARGET}s per target) ==="
+echo "=== Running Trellis cargo-fuzz security suite (${SECONDS_PER_TARGET}s per target) ==="
 
 for target in fuzz_cctp_hookdata_parser fuzz_strkey_validator fuzz_split_math fuzz_oracle_aggregator; do
   echo ">>> Fuzzing $target for ${SECONDS_PER_TARGET}s..."

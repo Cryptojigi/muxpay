@@ -4,7 +4,7 @@ import { Address, StrKey, xdr } from "@stellar/stellar-sdk";
 import {
   decodeSacDepositEvent,
   type DecodedSacDeposit,
-} from "@muxpay/sdk";
+} from "@trellis/sdk";
 import type { ApiConfig } from "./config.js";
 
 export interface NormalizedDirectDeposit {

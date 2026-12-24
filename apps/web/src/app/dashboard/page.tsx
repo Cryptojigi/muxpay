@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { MuxKind, createVirtualAddress } from "@muxpay/sdk";
+import { MuxKind, createVirtualAddress } from "@trellis/sdk";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -19,7 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   VERIFIED_TESTNET_TXS,
   fetchClaimableEscrow,
   fetchLiveLedgerTelemetry,
@@ -94,7 +94,7 @@ export default function DashboardOverviewPage() {
         1001n
       ).wAddress;
     } catch {
-      return MUXPAY_CONFIG.demoPayableVirtualAccount;
+      return TRELLIS_CONFIG.demoPayableVirtualAccount;
     }
   }, [activeTreasuryId]);
 
@@ -233,7 +233,7 @@ export default function DashboardOverviewPage() {
     setClaiming(true);
     try {
       const sacId =
-        asset === "USDC" ? MUXPAY_CONFIG.usdcSacId : MUXPAY_CONFIG.xlmSacId;
+        asset === "USDC" ? TRELLIS_CONFIG.usdcSacId : TRELLIS_CONFIG.xlmSacId;
       const res = await txClaimEscrowedSplit(
         activeTreasuryId,
         address,
@@ -296,7 +296,7 @@ export default function DashboardOverviewPage() {
               <span>1-Min Walkthrough</span>
             </button>
             <Link
-              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : TRELLIS_CONFIG.demoPayableVirtualAccount}`}
               className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[var(--cta-bg)] px-5 py-2.5 text-[13px] font-medium text-[var(--cta-text)] hover:opacity-90 sm:w-auto"
             >
               <span>
@@ -482,7 +482,7 @@ export default function DashboardOverviewPage() {
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement("a");
                 a.href = url;
-                a.download = `muxpay-settlements-${shortAddr(activeTreasuryId, 5, 4).replace("…", "-")}-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.download = `trellis-settlements-${shortAddr(activeTreasuryId, 5, 4).replace("…", "-")}-${new Date().toISOString().slice(0, 10)}.csv`;
                 a.click();
                 URL.revokeObjectURL(url);
                 notify({
@@ -593,7 +593,7 @@ export default function DashboardOverviewPage() {
                 href={
                   isOwner
                     ? "/dashboard/accounts"
-                    : `/pay/${MUXPAY_CONFIG.demoPayableVirtualAccount}`
+                    : `/pay/${TRELLIS_CONFIG.demoPayableVirtualAccount}`
                 }
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--cta-bg)] px-4 py-2 text-[12.5px] font-medium text-[var(--cta-text)]"
               >
@@ -611,7 +611,7 @@ export default function DashboardOverviewPage() {
       <div className="rounded-[14px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-6">
         <div>
           <h3 className="text-[16px] font-semibold text-[var(--text-primary)]">
-            Try MuxPay Live in 60 Seconds
+            Try Trellis Live in 60 Seconds
           </h3>
           <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">
             Three simple steps to send a real memo-free payment or launch your
@@ -668,11 +668,17 @@ export default function DashboardOverviewPage() {
               </div>
               <p className="mt-1 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
                 Pay 5 Testnet XLM to Virtual Account #1001 with zero memo and
-                watch it split 85% / 10% / 5% instantly.
+                watch it split{" "}
+                {rule1Legs && rule1Legs.length > 0
+                  ? rule1Legs
+                      .map((l) => `${Number((l.bps / 100).toFixed(2))}%`)
+                      .join(" / ")
+                  : "80% / 15% / 5%"}{" "}
+                instantly.
               </p>
             </div>
             <Link
-              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : MUXPAY_CONFIG.demoPayableVirtualAccount}`}
+              href={`/pay/${isOwner && rule1Legs ? activePayableVirtualAccount : TRELLIS_CONFIG.demoPayableVirtualAccount}`}
               className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[var(--cta-bg)] py-2 text-[12.5px] font-medium text-[var(--cta-text)] hover:opacity-90"
             >
               <span>

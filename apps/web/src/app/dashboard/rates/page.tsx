@@ -9,7 +9,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   fetchLiveOraclePairs,
   stellarExpertContractUrl,
   stellarExpertTxUrl,
@@ -73,7 +73,7 @@ export default function RateProtectionPage() {
             Live Dual-Source Rate Protection
           </h2>
           <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-            MuxPay never relies on a single exchange rate. Every conversion
+            Trellis never relies on a single exchange rate. Every conversion
             checks two independent price networks and blocks settlement if they
             disagree by more than 5% or go stale.
           </p>
@@ -287,7 +287,7 @@ export default function RateProtectionPage() {
             </div>
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <a
-                href={stellarExpertContractUrl(MUXPAY_CONFIG.oracleGuardId)}
+                href={stellarExpertContractUrl(TRELLIS_CONFIG.oracleGuardId)}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[var(--accent)] hover:underline"

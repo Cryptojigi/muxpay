@@ -10,8 +10,8 @@ import {
   Loader2,
   PlusCircle,
 } from "lucide-react";
-import { MuxKind, createVirtualAddress } from "@muxpay/sdk";
-import { MUXPAY_CONFIG, shortAddr, stellarExpertTxUrl } from "@/lib/contracts";
+import { MuxKind, createVirtualAddress } from "@trellis/sdk";
+import { TRELLIS_CONFIG, shortAddr, stellarExpertTxUrl } from "@/lib/contracts";
 import { decimalToStroops, txCreateInvoiceV2 } from "@/lib/tx";
 import { useToast } from "@/components/ToastContext";
 import { useWallet } from "@/components/WalletContext";
@@ -55,14 +55,14 @@ export default function VirtualAccountsPage() {
       kind: MuxKind.VirtualAccount,
       splitRuleId: 1,
       entityId: "1001",
-      wAddress: MUXPAY_CONFIG.demoPayableVirtualAccount,
+      wAddress: TRELLIS_CONFIG.demoPayableVirtualAccount,
     },
     {
       label: "Demo Invoice #1042 (Settled Proof on Testnet)",
       kind: MuxKind.Invoice,
       splitRuleId: 1,
       entityId: "1042",
-      wAddress: MUXPAY_CONFIG.demoVirtualAddress,
+      wAddress: TRELLIS_CONFIG.demoVirtualAddress,
       txHash: "5e172e838850777a134c4ddb4fe65c25d16b519e19bd51cf7ef3aab494a5e4e0",
     },
   ];
@@ -72,7 +72,9 @@ export default function VirtualAccountsPage() {
   // Persist user-created Virtual Account labels across browser refreshes
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem("muxpay_virtual_accounts_v1");
+      const raw =
+        window.localStorage.getItem("trellis_virtual_accounts_v1") ||
+        window.localStorage.getItem("muxpay_virtual_accounts_v1");
       if (!raw) return;
       const saved = JSON.parse(raw) as SavedAccount[];
       if (Array.isArray(saved) && saved.length > 0) {
@@ -86,7 +88,7 @@ export default function VirtualAccountsPage() {
   const persistAccounts = (next: SavedAccount[]) => {
     setAccounts(next);
     try {
-      window.localStorage.setItem("muxpay_virtual_accounts_v1", JSON.stringify(next));
+      window.localStorage.setItem("trellis_virtual_accounts_v1", JSON.stringify(next));
     } catch {
       // Ignore storage quota errors
     }
@@ -145,8 +147,8 @@ export default function VirtualAccountsPage() {
           entityId: BigInt(entityId || "0"),
           expectedAssetSacId:
             invoiceAsset === "USDC"
-              ? MUXPAY_CONFIG.usdcSacId
-              : MUXPAY_CONFIG.xlmSacId,
+              ? TRELLIS_CONFIG.usdcSacId
+              : TRELLIS_CONFIG.xlmSacId,
           expectedAmountStroops: stroops,
           allowOracleFx: true,
           expiresAtSecs: 0n,

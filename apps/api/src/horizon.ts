@@ -84,7 +84,7 @@ export async function inspectAssetSafety(
     warnings.push("Issuer has AUTH_REQUIRED — split recipients must be allowlisted by issuer.");
   }
   if (flags.authRevocable) {
-    warnings.push("Issuer has AUTH_REVOCABLE — issuer may freeze trustlines (MuxPay Pull-Escrow mitigates split DoS).");
+    warnings.push("Issuer has AUTH_REVOCABLE — issuer may freeze trustlines (Trellis Pull-Escrow mitigates split DoS).");
   }
 
   const riskLevel = flags.authClawbackEnabled

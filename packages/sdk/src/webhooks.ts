@@ -1,9 +1,11 @@
-export type MuxPayWebhookEventType =
+export type TrellisWebhookEventType =
   | "deposit.detected"
   | "payment.settled"
   | "payment.settled.test";
 
-export interface MuxPayWebhookEventData {
+export type MuxPayWebhookEventType = TrellisWebhookEventType;
+
+export interface TrellisWebhookEventData {
   treasury: string;
   rail: "direct_w_transfer" | "hosted_checkout";
   wAddress?: string;
@@ -18,12 +20,16 @@ export interface MuxPayWebhookEventData {
   ledgerCloseTimeMs?: number | null;
 }
 
-export interface MuxPayWebhookEvent {
+export type MuxPayWebhookEventData = TrellisWebhookEventData;
+
+export interface TrellisWebhookEvent {
   id: string;
-  type: MuxPayWebhookEventType;
+  type: TrellisWebhookEventType;
   createdAt: string;
-  data: MuxPayWebhookEventData;
+  data: TrellisWebhookEventData;
 }
+
+export type MuxPayWebhookEvent = TrellisWebhookEvent;
 
 export interface VerifyWebhookOptions {
   /** Maximum allowed age/clock skew in seconds (default 300 = 5 minutes). */
@@ -32,6 +38,8 @@ export interface VerifyWebhookOptions {
   nowUnixSeconds?: number;
 }
 
+export const TRELLIS_WEBHOOK_SIGNATURE_HEADER = "x-trellis-signature";
+/** Legacy signature header name preserved for backwards compatibility. */
 export const MUXPAY_WEBHOOK_SIGNATURE_HEADER = "x-muxpay-signature";
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -55,7 +63,7 @@ async function computeHmacSha256Hex(secret: string, message: string): Promise<st
   const enc = new TextEncoder();
   const subtle = globalThis.crypto?.subtle;
   if (!subtle) {
-    throw new Error("WebCrypto SubtleCrypto is required for MuxPay webhook signing");
+    throw new Error("WebCrypto SubtleCrypto is required for Trellis webhook signing");
   }
   const key = await subtle.importKey(
     "raw",
@@ -70,7 +78,7 @@ async function computeHmacSha256Hex(secret: string, message: string): Promise<st
 
 /**
  * Sign a raw JSON webhook body with an endpoint's `whsec_...` secret.
- * Returns the `X-MuxPay-Signature` header value: `t=<unix_sec>,v1=<hex_hmac_sha256>`.
+ * Returns the `X-Trellis-Signature` header value: `t=<unix_sec>,v1=<hex_hmac_sha256>`.
  */
 export async function signWebhookPayload(
   rawBody: string,
@@ -85,7 +93,7 @@ export async function signWebhookPayload(
 }
 
 /**
- * Verify an incoming `X-MuxPay-Signature` webhook header in constant time
+ * Verify an incoming `X-Trellis-Signature` webhook header in constant time
  * with replay-window enforcement (default 5 minutes).
  */
 export async function verifyWebhookSignature(
@@ -130,6 +138,15 @@ export async function verifyWebhookSignature(
 
 /** Canonical SEP-53 message signed by a treasury owner to register a webhook endpoint. */
 export function buildWebhookRegistrationMessage(params: {
+  treasuryId: string;
+  url: string;
+  timestamp: number;
+}): string {
+  return `Trellis Webhook Registration\ntreasury:${params.treasuryId.trim()}\nurl:${params.url.trim()}\ntimestamp:${Math.trunc(params.timestamp)}`;
+}
+
+/** Legacy SEP-53 message accepted during transition for backwards compatibility. */
+export function buildLegacyWebhookRegistrationMessage(params: {
   treasuryId: string;
   url: string;
   timestamp: number;

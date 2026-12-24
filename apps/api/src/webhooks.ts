@@ -12,11 +12,12 @@ import {
   scValToNative,
 } from "@stellar/stellar-sdk";
 import {
-  MUXPAY_WEBHOOK_SIGNATURE_HEADER,
+  TRELLIS_WEBHOOK_SIGNATURE_HEADER,
+  buildLegacyWebhookRegistrationMessage,
   buildWebhookRegistrationMessage,
   signWebhookPayload,
-  type MuxPayWebhookEvent,
-} from "@muxpay/sdk";
+  type TrellisWebhookEvent,
+} from "@trellis/sdk";
 import type { ApiConfig } from "./config.js";
 import type { IndexedEvent } from "./indexer.js";
 
@@ -46,7 +47,7 @@ export interface WebhookDeliveryLog {
   treasuryId: string;
   url: string;
   eventId: string;
-  eventType: MuxPayWebhookEvent["type"];
+  eventType: TrellisWebhookEvent["type"];
   status: "delivered" | "failed";
   httpCode: number | null;
   attempts: number;
@@ -276,7 +277,15 @@ export class WebhookDispatcher {
       url,
       timestamp: input.timestamp,
     });
-    if (!verifyStellarMessageSignature(ownerAddress, canonical, input.signature)) {
+    const legacyCanonical = buildLegacyWebhookRegistrationMessage({
+      treasuryId,
+      url,
+      timestamp: input.timestamp,
+    });
+    if (
+      !verifyStellarMessageSignature(ownerAddress, canonical, input.signature) &&
+      !verifyStellarMessageSignature(ownerAddress, legacyCanonical, input.signature)
+    ) {
       throw new Error("Invalid wallet signature for webhook registration");
     }
 
@@ -352,7 +361,7 @@ export class WebhookDispatcher {
   }): Promise<{
     delivery: WebhookDeliveryLog;
     signatureHeader: string;
-    payload: MuxPayWebhookEvent;
+    payload: TrellisWebhookEvent;
     ephemeralSecret?: string;
   }> {
     this.enforceTestRateLimit(params.clientIp);
@@ -380,7 +389,7 @@ export class WebhookDispatcher {
       throw new Error("Either endpointId or url is required");
     }
 
-    const payload: MuxPayWebhookEvent = {
+    const payload: TrellisWebhookEvent = {
       id: `evt_test_${crypto.randomBytes(8).toString("hex")}`,
       type: "payment.settled.test",
       createdAt: new Date().toISOString(),
@@ -411,7 +420,7 @@ export class WebhookDispatcher {
     };
   }
 
-  private buildEventFromIndexed(evt: IndexedEvent): MuxPayWebhookEvent | null {
+  private buildEventFromIndexed(evt: IndexedEvent): TrellisWebhookEvent | null {
     if (evt.eventKind === "direct_deposit" && evt.directDeposit) {
       const d = evt.directDeposit;
       return {
@@ -458,7 +467,7 @@ export class WebhookDispatcher {
 
   private async deliverToEndpoint(
     endpoint: StoredWebhookEndpoint,
-    payload: MuxPayWebhookEvent
+    payload: TrellisWebhookEvent
   ): Promise<WebhookDeliveryLog> {
     const rawBody = JSON.stringify(payload);
     const signatureHeader = await signWebhookPayload(rawBody, endpoint.secret);
@@ -467,7 +476,7 @@ export class WebhookDispatcher {
 
   private async deliverRaw(
     endpoint: StoredWebhookEndpoint,
-    payload: MuxPayWebhookEvent,
+    payload: TrellisWebhookEvent,
     rawBody: string,
     signatureHeader: string
   ): Promise<WebhookDeliveryLog> {
@@ -486,10 +495,10 @@ export class WebhookDispatcher {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "User-Agent": "MuxPay-Webhooks/1.0",
-            [MUXPAY_WEBHOOK_SIGNATURE_HEADER]: signatureHeader,
-            "X-MuxPay-Event": payload.type,
-            "X-MuxPay-Delivery": payload.id,
+            "User-Agent": "Trellis-Webhooks/1.0",
+            [TRELLIS_WEBHOOK_SIGNATURE_HEADER]: signatureHeader,
+            "X-Trellis-Event": payload.type,
+            "X-Trellis-Delivery": payload.id,
           },
           body: rawBody,
           redirect: "error",

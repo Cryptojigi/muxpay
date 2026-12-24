@@ -7,8 +7,8 @@ import {
   scValToNative,
   xdr,
 } from "@stellar/stellar-sdk";
-import { inspectVirtualAddress, signMlDsa65PolicyPayload } from "@muxpay/sdk";
-import { MUXPAY_CONFIG, simulateContractRead } from "@/lib/contracts";
+import { inspectVirtualAddress, signMlDsa65PolicyPayload } from "@trellis/sdk";
+import { TRELLIS_CONFIG, simulateContractRead } from "@/lib/contracts";
 
 export type SignTxFn = (unsignedXdr: string) => Promise<string>;
 
@@ -130,7 +130,7 @@ export async function submitContractCall<T = unknown>(params: {
   const { sourceAddress, contractId, method, args, signTransaction, onStatus } =
     params;
 
-  const server = new rpc.Server(MUXPAY_CONFIG.rpcUrl);
+  const server = new rpc.Server(TRELLIS_CONFIG.rpcUrl);
   onStatus?.("Checking account on Stellar Testnet…");
 
   let account;
@@ -145,7 +145,7 @@ export async function submitContractCall<T = unknown>(params: {
   const contract = new Contract(contractId);
   const rawTx = new TransactionBuilder(account, {
     fee: "100000",
-    networkPassphrase: MUXPAY_CONFIG.networkPassphrase,
+    networkPassphrase: TRELLIS_CONFIG.networkPassphrase,
   })
     .addOperation(contract.call(method, ...args))
     .setTimeout(60)
@@ -158,7 +158,7 @@ export async function submitContractCall<T = unknown>(params: {
   const signedXdr = await signTransaction(prepared.toXDR());
   const signedTx = TransactionBuilder.fromXDR(
     signedXdr,
-    MUXPAY_CONFIG.networkPassphrase
+    TRELLIS_CONFIG.networkPassphrase
   );
 
   onStatus?.("Submitting to Stellar Protocol 30 Testnet…");
@@ -200,7 +200,7 @@ export async function submitContractCall<T = unknown>(params: {
   );
 }
 
-/** 1-click CAP-85 personal merchant treasury deployment via MuxPayFactory.create_treasury. */
+/** 1-click CAP-85 personal merchant treasury deployment via Trellis Factory `create_treasury`. */
 export async function txCreateTreasury(
   ownerAddress: string,
   signTransaction: SignTxFn,
@@ -210,7 +210,7 @@ export async function txCreateTreasury(
   crypto.getRandomValues(salt);
   return submitContractCall<string>({
     sourceAddress: ownerAddress,
-    contractId: MUXPAY_CONFIG.factoryId,
+    contractId: TRELLIS_CONFIG.factoryId,
     method: "create_treasury",
     args: [
       Address.fromString(ownerAddress).toScVal(),
@@ -221,7 +221,7 @@ export async function txCreateTreasury(
   });
 }
 
-/** Allowlist or pause a currency on the merchant's own MuxPayTreasury. */
+/** Allowlist or pause a currency on the merchant's own Trellis treasury. */
 export async function txSetAllowedAsset(
   treasuryId: string,
   ownerAddress: string,

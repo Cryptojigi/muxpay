@@ -169,7 +169,7 @@ function parseScJsonU64(val: unknown): bigint | null {
  * sent directly to a CAP-84 `W...` virtual deposit address (Rail B).
  *
  * Returns `null` if the event is not a SAC `transfer` to a `C...` contract carrying
- * a valid MuxPay bit-packed `to_muxed_id`.
+ * a valid Trellis bit-packed `to_muxed_id`.
  */
 export function decodeSacDepositEvent(event: SacTransferEventInput): DecodedSacDeposit | null {
   const topics = event.topicJson;

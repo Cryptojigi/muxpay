@@ -7,11 +7,13 @@ type Theme = "light" | "dark";
 
 interface ThemeContextValue {
   theme: Theme;
+  setTheme: (next: Theme) => void;
   toggleTheme: (event?: React.MouseEvent<HTMLElement>) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   theme: "light",
+  setTheme: () => {},
   toggleTheme: () => {},
 });
 
@@ -27,7 +29,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("muxpay-theme") as Theme | null;
+    const saved = (window.localStorage.getItem("trellis-theme") ||
+      window.localStorage.getItem("muxpay-theme")) as Theme | null;
     if (saved === "dark" || saved === "light") {
       setTheme(saved);
       document.documentElement.classList.toggle("dark", saved === "dark");
@@ -48,7 +51,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         });
         document.documentElement.classList.toggle("dark", next === "dark");
         document.documentElement.style.colorScheme = next;
-        window.localStorage.setItem("muxpay-theme", next);
+        window.localStorage.setItem("trellis-theme", next);
       };
 
       const prefersReducedMotion = window.matchMedia(
@@ -106,8 +109,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     [theme]
   );
 
+  const applyTheme = useCallback((next: Theme) => {
+    setTheme(next);
+    document.documentElement.classList.toggle("dark", next === "dark");
+    document.documentElement.style.colorScheme = next;
+  }, []);
+
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme: applyTheme, toggleTheme }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -11,7 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  MUXPAY_CONFIG,
+  TRELLIS_CONFIG,
   fetchHorizonAssetFlags,
   shortAddr,
   stellarExpertContractUrl,
@@ -39,7 +39,7 @@ const PRESETS: AssetPreset[] = [
     subtitle: "Native Stellar Lumens · Free on Testnet",
     code: "XLM",
     issuer: null,
-    sacId: MUXPAY_CONFIG.xlmSacId,
+    sacId: TRELLIS_CONFIG.xlmSacId,
     oraclePairId: "XLM_USD",
   },
   {
@@ -47,7 +47,7 @@ const PRESETS: AssetPreset[] = [
     subtitle: "Circle US Dollar stablecoin",
     code: "USDC",
     issuer: "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
-    sacId: MUXPAY_CONFIG.usdcSacId,
+    sacId: TRELLIS_CONFIG.usdcSacId,
     oraclePairId: "USDC_USD",
   },
 ];
@@ -99,7 +99,7 @@ export default function AcceptedAssetsPage() {
           data.risk === "LOW"
             ? "No issuer freeze, allowlist, or clawback restrictions detected."
             : data.risk === "CAUTION"
-              ? "Issuer has freeze or allowlist controls. MuxPay escrow protection is active."
+              ? "Issuer has freeze or allowlist controls. Trellis escrow protection is active."
               : "Issuer can claw back funds. Review issuer policies carefully before enabling.",
       });
     } catch (err) {
@@ -206,7 +206,7 @@ export default function AcceptedAssetsPage() {
           {isOwner ? "Your Treasury" : "Demo Treasury"}
         </h2>
         <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
-          Before enabling a token, MuxPay checks its live Stellar issuer
+          Before enabling a token, Trellis checks its live Stellar issuer
           settings so you know whether the issuer can freeze accounts, require
           allowlisting, or claw back balances.
         </p>
@@ -393,10 +393,10 @@ export default function AcceptedAssetsPage() {
 
             {result.authRevocable && (
               <div className="rounded-[10px] border border-[var(--border-hairline)] bg-[var(--accent-bg)] px-4 py-3 text-[12.5px] leading-relaxed text-[var(--text-primary)]">
-                <strong>Why MuxPay handles this safely:</strong> Because{" "}
+                <strong>Why Trellis handles this safely:</strong> Because{" "}
                 {result.code} has issuer freeze enabled, a single frozen payout
                 recipient could normally block an entire customer payment.
-                MuxPay automatically parks that recipient&apos;s slice in safe
+                Trellis automatically parks that recipient&apos;s slice in safe
                 escrow so your checkout never fails.
               </div>
             )}

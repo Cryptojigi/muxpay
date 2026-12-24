@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Deterministic Stellar Protocol 30 Testnet deployment script for MuxPay.
-# Deploys OracleGuard -> MuxPayCctpAdapter -> MuxPayFactory (CAP-85 beacon with v1 Wasm),
+# Deterministic Stellar Protocol 30 Testnet deployment script for Trellis.
+# Deploys OracleGuard -> Trellis CCTP Adapter (muxpay-cctp-adapter) -> Trellis Factory (muxpay-factory, CAP-85 beacon with v1 Wasm),
 # uploads v2 Wasm ready for live CAP-85 fleet upgrade, and configures live Reflector + RedStone pairs.
 set -euo pipefail
 export PATH="$HOME/.cargo/bin:$PATH"
@@ -39,13 +39,13 @@ echo "1. Deploying OracleGuard..."
 ORACLE_ID="$(stellar contract deploy --wasm "$ORACLE_WASM" --source "$IDENTITY" --network "$NETWORK" -- --admin "$DEPLOYER_ADDR")"
 echo "ORACLE_GUARD_CONTRACT_ID=$ORACLE_ID"
 
-echo "2. Installing MuxPayTreasury v1 and v2 Wasm hashes..."
+echo "2. Installing Trellis Treasury (muxpay-treasury) v1 and v2 Wasm hashes..."
 V1_HASH="$(stellar contract upload --wasm "$TREASURY_V1_WASM" --source "$IDENTITY" --network "$NETWORK")"
 V2_HASH="$(stellar contract upload --wasm "$TREASURY_V2_WASM" --source "$IDENTITY" --network "$NETWORK")"
 echo "TREASURY_V1_WASM_HASH=$V1_HASH"
 echo "TREASURY_V2_WASM_HASH=$V2_HASH"
 
-echo "3. Deploying MuxPayFactory (CAP-85 beacon initialized to v1)..."
+echo "3. Deploying Trellis Factory (muxpay-factory, CAP-85 beacon initialized to v1)..."
 # Temporary placeholder for cctp_adapter, updated immediately in Step 5
 FACTORY_ID="$(stellar contract deploy --wasm "$FACTORY_WASM" --source "$IDENTITY" --network "$NETWORK" -- \
   --admin "$DEPLOYER_ADDR" \
@@ -55,7 +55,7 @@ FACTORY_ID="$(stellar contract deploy --wasm "$FACTORY_WASM" --source "$IDENTITY
   --initial_wasm_hash "$V1_HASH")"
 echo "FACTORY_CONTRACT_ID=$FACTORY_ID"
 
-echo "4. Deploying MuxPayCctpAdapter (Circle CCTP Domain 27)..."
+echo "4. Deploying Trellis CCTP Adapter (muxpay-cctp-adapter, Circle CCTP Domain 27)..."
 CCTP_ID="$(stellar contract deploy --wasm "$CCTP_WASM" --source "$IDENTITY" --network "$NETWORK" -- \
   --admin "$DEPLOYER_ADDR" \
   --message_transmitter "$CCTP_MT" \
@@ -64,7 +64,7 @@ CCTP_ID="$(stellar contract deploy --wasm "$CCTP_WASM" --source "$IDENTITY" --ne
   --factory "$FACTORY_ID")"
 echo "CCTP_ADAPTER_CONTRACT_ID=$CCTP_ID"
 
-echo "5. Linking MuxPayFactory -> MuxPayCctpAdapter..."
+echo "5. Linking Trellis Factory -> Trellis CCTP Adapter..."
 stellar contract invoke --id "$FACTORY_ID" --source "$IDENTITY" --network "$NETWORK" -- \
   set_dependencies --oracle_guard "$ORACLE_ID" --cctp_adapter "$CCTP_ID"
 

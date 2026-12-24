@@ -1,14 +1,14 @@
 import React from "react";
 
-interface MuxPayMarkProps {
+interface TrellisMarkProps {
   className?: string;
 }
 
 /**
- * Study 03 — "Stepped Prism": Pure monochrome architectural dual-channel conduit.
+ * Stepped Prism — Trellis architectural dual-channel conduit mark.
  * Uses `currentColor` so it adapts instantaneously between Light (#171512) and Dark (#F4F0E6).
  */
-export function MuxPayMark({ className = "h-5 w-6" }: MuxPayMarkProps) {
+export function TrellisMark({ className = "h-5 w-6" }: TrellisMarkProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

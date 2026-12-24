@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Menu, Moon, Sun, X } from "lucide-react";
-import { MuxPayMark } from "./MuxPayMark";
+import { TrellisMark } from "./TrellisMark";
 import { useTheme } from "./ThemeProvider";
 
 const LANDING_LINKS = [
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#security", label: "Security" },
+  { href: "/demo-store", label: "Demo Store" },
   { href: "/docs", label: "Docs" },
   { href: "/whitepaper", label: "Whitepaper" },
 ];
@@ -24,9 +24,9 @@ export function LandingNavbar() {
           href="/"
           className="flex items-center gap-2.5 text-[var(--text-primary)] transition-opacity hover:opacity-80"
         >
-          <MuxPayMark className="h-[22px] w-[25px]" />
+          <TrellisMark className="h-[22px] w-[25px]" />
           <span className="text-[17px] font-semibold tracking-[-0.03em]">
-            MuxPay
+            Trellis
           </span>
         </Link>
 
