@@ -73,7 +73,7 @@ const STEPS: WalkthroughStep[] = [
     summary:
       "Customers can pay through a clean Checkout Link (/pay/...) or send XLM/USDC directly to their W… address — triggering automatic reconciliation and HMAC-signed webhooks.",
     bullets: [
-      "Hosted Checkout & Direct W… Transfers: pay live with Varial/MetaMask or send directly from any Protocol 30-compatible tool (verified live with Stellar CLI 30.0.1).",
+      "Hosted Checkout & Direct W… Transfers: pay live with Varial/MetaMask (supports ?amount=&asset=&return_url= merchant redirects) or send directly to W… with zero memo (verified live with Stellar CLI 30.0.1).",
       "Signed Webhooks (/dashboard/webhooks): register owner-signed endpoints with per-endpoint whsec_ secrets and verify HMAC-SHA256 deliveries via @muxpay/sdk.",
       "Cross-Chain USDC (Circle CCTP V2): Domain 27 adapter is deployed on Testnet & unit-tested, generating live receiver + hookData for Base and Ethereum Sepolia.",
     ],

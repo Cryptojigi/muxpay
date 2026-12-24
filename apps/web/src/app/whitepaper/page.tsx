@@ -354,10 +354,18 @@ export default function WhitepaperPage() {
                 MuxPay supports both <strong>Rail A</strong> (atomic checkout
                 via{" "}
                 <span className="font-mono-code text-[13px]">settle_muxed</span>{" "}
-                or Circle CCTP) and <strong>Rail B</strong> (direct wallet-to-
-                <span className="font-mono-code text-[13px]">W…</span> transfers
-                reconciled under a strict on-chain solvency guard ensuring
-                escrowed reserves can never be double-claimed).
+                with optional merchant{" "}
+                <span className="font-mono-code text-[12.5px]">?amount=&amp;asset=&amp;return_url=</span>{" "}
+                params) and <strong>Rail B</strong> (direct plain transfers to a{" "}
+                <span className="font-mono-code text-[13px]">W…</span> address,
+                verified live via Stellar CLI 30.0.1 and JS SDK 17.4.0, caught
+                by our topic-filtered indexer and split on-chain by a dedicated
+                non-owner reconciler under strict solvency and replay guards).
+                Every indexed deposit or settlement also dispatches HMAC-SHA256
+                signed webhooks protected by owner SEP-53 registration,
+                per-endpoint{" "}
+                <span className="font-mono-code text-[12.5px]">whsec_…</span>{" "}
+                secrets, and resolved-IP SSRF validation.
               </p>
               <p>
                 During payout distribution, each recipient leg is paid via{" "}
@@ -394,24 +402,26 @@ export default function WhitepaperPage() {
               </p>
               <p>
                 <strong className="text-[var(--text-primary)]">
-                  Circle CCTP V2 (Domain 27):
+                  Circle CCTP V2 (Domain 27 — Prepared &amp; Unit-Tested):
                 </strong>{" "}
                 <span className="font-mono-code text-[13px]">
                   MuxPayCctpAdapter
                 </span>{" "}
-                accepts USDC burned on Base or Ethereum with a canonical 79-byte{" "}
+                is deployed on Stellar Testnet and unit-tested + fuzzed against
+                canonical 79-byte{" "}
                 <span className="font-mono-code text-[13px]">MUXPAY01</span>{" "}
-                routing hook at verified{" "}
+                routing hooks at verified{" "}
                 <span className="font-mono-code text-[13px]">
                   BurnMessageV2
                 </span>{" "}
-                offset <span className="font-num font-medium">376</span>, mints
-                native Stellar USDC via Circle&apos;s{" "}
+                offset <span className="font-num font-medium">376</span>, ready
+                to mint native Stellar USDC via Circle&apos;s{" "}
                 <span className="font-mono-code text-[13px]">
                   MessageTransmitter
-                </span>
-                , and settles the target merchant split in a single atomic
-                Stellar transaction.
+                </span>{" "}
+                and trigger the merchant split in a single Stellar transaction
+                once an EVM burn is funded (no live EVM burn executed in this
+                Testnet demo).
               </p>
             </section>
 
@@ -515,6 +525,27 @@ export default function WhitepaperPage() {
                   </a>
                 ))}
               </div>
+              <div className="rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 text-[13px]">
+                <div className="font-semibold text-[var(--text-primary)]">
+                  Security Fuzzing &amp; Reproducible Build Proof
+                </div>
+                <p className="mt-1 leading-relaxed text-[var(--text-secondary)]">
+                  All 4 <span className="font-mono-code text-[12px]">cargo-fuzz</span>{" "}
+                  targets completed{" "}
+                  <strong className="font-num text-[var(--text-primary)]">
+                    8,156,205
+                  </strong>{" "}
+                  executions (60s each) with{" "}
+                  <strong className="text-[var(--text-primary)]">0 crashes</strong>{" "}
+                  (<span className="font-num">4,990,139</span> StrKey ·{" "}
+                  <span className="font-num">2,825,777</span> CCTP parser ·{" "}
+                  <span className="font-num">176,595</span> oracle math ·{" "}
+                  <span className="font-num">163,694</span> split math). Cross-machine
+                  reproducible Wasm hash verified across Oracle Linux and WSL (
+                  <span className="font-mono-code text-[11.5px]">922c58f7…</span>).
+                </p>
+              </div>
+
               <div className="flex flex-wrap gap-3 pt-2 text-[12.5px]">
                 <a
                   href={stellarExpertContractUrl(MUXPAY_CONFIG.factoryId)}

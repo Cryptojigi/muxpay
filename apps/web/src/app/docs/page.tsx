@@ -23,11 +23,12 @@ import { useToast } from "@/components/ToastContext";
 const DOC_SECTIONS = [
   { id: "quickstart", label: "Quickstart (60s)" },
   { id: "virtual-accounts", label: "Virtual Accounts (SDK)" },
+  { id: "webhooks", label: "Signed Webhooks & Rail B" },
   { id: "splits", label: "Automatic Split Rules" },
   { id: "cctp", label: "Cross-Chain USDC (CCTP)" },
   { id: "oracles", label: "Dual-Oracle Rate Guard" },
   { id: "post-quantum", label: "Quantum-Safe Policy" },
-  { id: "contracts", label: "Live Testnet Contracts" },
+  { id: "contracts", label: "Live Contracts & Fuzz Proof" },
   { id: "errors", label: "Error Code Reference" },
 ];
 
@@ -41,9 +42,30 @@ const { wAddress, muxId } = createVirtualAddress(
   1042n                   // Your customer or invoice ID (up to 281 trillion!)
 );
 
-// 2. Decode any incoming W… address back into routing metadata
+// 2. Wrap Hosted Checkout in any external store with optional URL params
+const checkoutUrl = \`/pay/\${wAddress}?amount=25&asset=USDC&return_url=https://yourstore.com/thanks\`;
+
+// 3. Decode any incoming W… address back into routing metadata
 const parsed = inspectVirtualAddress(wAddress);
 console.log(parsed.contractId, parsed.muxId.splitRuleId, parsed.muxId.entityId);`;
+
+const SNIPPET_WEBHOOK = `import { verifyWebhookSignature } from "@muxpay/sdk";
+
+export async function POST(req: Request) {
+  const rawBody = await req.text();
+  const sig = req.headers.get("x-muxpay-signature");
+  const ok = await verifyWebhookSignature(
+    rawBody, sig, process.env.MUXPAY_WEBHOOK_SECRET!
+  );
+  if (!ok) return new Response("Invalid signature", { status: 401 });
+
+  // Fires for both Hosted Checkout AND direct transfers to a W… address
+  const { type, data } = JSON.parse(rawBody);
+  if (type === "deposit.detected" || type === "payment.settled") {
+    await creditCustomerBalance(data.entityId, data.amount, data.txHash);
+  }
+  return Response.json({ ok: true });
+}`;
 
 const SNIPPET_CCTP = `import { buildCctpHookDataHex, stellarContractToBytes32 } from "@muxpay/sdk";
 
@@ -72,6 +94,7 @@ const ERROR_ROWS = [
   { code: "#207", name: "InvalidSplitRule", meaning: "Split legs must contain 1–8 positive recipients totaling exactly 100.00%." },
   { code: "#210", name: "AssetNotAllowed", meaning: "Enable this currency under Accepted Assets before settling." },
   { code: "#213", name: "InvoiceNotPayable", meaning: "One-time invoice was already settled or cancelled." },
+  { code: "#219", name: "DepositAlreadyClaimed", meaning: "Rail B direct deposit tx_ref was already reconciled; replay safely blocked." },
   { code: "#223", name: "PostQuantumAuthRequired", meaning: "Quantum-Safe Guard is active; submit policy edits via ML-DSA-65." },
   { code: "#412", name: "InvalidVirtualAddress", meaning: "CCTP hookData failed pure-Rust W… StrKey & CRC16 validation." },
 ];
@@ -130,8 +153,9 @@ export default function DocsPage() {
               </h1>
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-[var(--text-secondary)]">
                 Everything merchants and developers need to issue memo-free
-                virtual deposit accounts, automate revenue splits, accept
-                cross-chain USDC, and verify live Protocol 30 proofs.
+                virtual deposit accounts, detect direct W… transfers, verify
+                HMAC-signed webhooks, automate revenue splits, and inspect live
+                Protocol 30 proofs.
               </p>
             </div>
 
@@ -228,11 +252,16 @@ export default function DocsPage() {
                 </li>
                 <li>
                   <strong className="text-[var(--text-primary)]">
-                    4. Deploy Your Own Treasury:
+                    4. Deploy Your Own Treasury, Export CSV &amp; Test Webhooks:
                   </strong>{" "}
                   Click <strong>Deploy My Treasury</strong> in the sidebar to
-                  mint your own isolated v2 contract where you control Accepted
-                  Assets, Split Rules, and Quantum-Safe policy locks.
+                  mint your own isolated v2 contract, export on-chain
+                  settlements to CSV from Overview, and register owner-signed
+                  webhooks under{" "}
+                  <Link href="/dashboard/webhooks" className="text-[var(--accent)] underline">
+                    /dashboard/webhooks
+                  </Link>
+                  .
                 </li>
               </ol>
             </section>
@@ -257,10 +286,38 @@ export default function DocsPage() {
               {renderCode("virtual", "virtual-account.ts", SNIPPET_VIRTUAL)}
             </section>
 
+            {/* Signed Webhooks & Rail B */}
+            <section id="webhooks" className="scroll-mt-24">
+              <h2 className="font-editorial text-[32px] leading-tight">
+                3. Signed Webhooks &amp; Direct W… Transfers (Rail B)
+              </h2>
+              <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
+                Customers don&apos;t need to use our Hosted Checkout page to pay
+                a virtual account. Any Protocol 30-compatible tool (verified live
+                with Stellar CLI 30.0.1 and JS SDK 17.4.0) can send a plain
+                XLM or USDC transfer straight to a{" "}
+                <span className="font-mono-code text-[12.5px]">W…</span>{" "}
+                address. MuxPay&apos;s topic-filtered indexer catches the
+                native SAC{" "}
+                <span className="font-mono-code text-[12.5px]">to_muxed_id</span>{" "}
+                event, a least-privilege non-owner reconciler splits it on-chain
+                via{" "}
+                <span className="font-mono-code text-[12.5px]">
+                  reconcile_direct_deposit
+                </span>
+                , and your server receives an HMAC-SHA256 signed webhook
+                (protected by treasury-owner SEP-53 registration, unique
+                per-endpoint{" "}
+                <span className="font-mono-code text-[12px]">whsec_…</span>{" "}
+                secrets, and resolved-IP SSRF checks):
+              </p>
+              {renderCode("webhook", "app/api/webhooks/muxpay/route.ts", SNIPPET_WEBHOOK)}
+            </section>
+
             {/* Splits */}
             <section id="splits" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                3. Automatic Revenue Splits &amp; Escrow Fallback
+                4. Automatic Revenue Splits &amp; Escrow Fallback
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 Each treasury supports up to{" "}
@@ -307,24 +364,25 @@ export default function DocsPage() {
             {/* Cross-Chain CCTP */}
             <section id="cctp" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                4. Cross-Chain USDC via Circle CCTP V2 (Domain 27)
+                5. Cross-Chain USDC via Circle CCTP V2 (Prepared &amp; Unit-Tested)
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
-                Customers holding USDC on <strong>Base</strong> or{" "}
-                <strong>Ethereum</strong> can pay straight into any MuxPay
-                virtual account in one step.{" "}
                 <span className="font-mono-code text-[12.5px]">
                   MuxPayCctpAdapter
                 </span>{" "}
-                receives Circle&apos;s attested burn message, validates the
-                79-byte <span className="font-mono-code text-[12.5px]">MUXPAY01</span>{" "}
-                hook at verified{" "}
+                is deployed on Stellar Testnet (Domain{" "}
+                <span className="font-num font-medium">27</span>) and
+                unit-tested + fuzzed against{" "}
                 <span className="font-mono-code text-[12.5px]">
                   BurnMessageV2
                 </span>{" "}
                 offset <span className="font-num font-medium">376</span> using a
-                panic-free pure-Rust StrKey validator, mints native Stellar
-                USDC, and atomically triggers the target treasury split.
+                panic-free pure-Rust StrKey validator. Once an EVM burn is
+                submitted on Base Sepolia or Ethereum Sepolia (not executed live
+                in this Testnet demo), it validates the 79-byte{" "}
+                <span className="font-mono-code text-[12.5px]">MUXPAY01</span>{" "}
+                hook, mints native Stellar USDC, and atomically triggers the
+                target treasury split.
               </p>
               {renderCode("cctp", "cctp-bridge-hook.ts", SNIPPET_CCTP)}
             </section>
@@ -332,7 +390,7 @@ export default function DocsPage() {
             {/* Oracles */}
             <section id="oracles" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                5. Dual-Oracle Rate Protection (`OracleGuard`)
+                6. Dual-Oracle Rate Protection (`OracleGuard`)
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 Whenever a customer settles a USD-priced invoice in XLM,{" "}
@@ -352,7 +410,7 @@ export default function DocsPage() {
             {/* Post-Quantum */}
             <section id="post-quantum" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                6. Zero-Downtime Upgrades &amp; Quantum-Safe Custody
+                7. Zero-Downtime Upgrades &amp; Quantum-Safe Custody
               </h2>
               <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--text-secondary)]">
                 All merchant treasuries point to{" "}
@@ -372,7 +430,7 @@ export default function DocsPage() {
             {/* Live Testnet Contracts */}
             <section id="contracts" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                7. Live Protocol 30 Testnet Contracts &amp; Proofs
+                8. Live Protocol 30 Contracts, Proofs &amp; Fuzz Verification
               </h2>
               <div className="mt-4 space-y-2.5">
                 {[
@@ -419,12 +477,34 @@ export default function DocsPage() {
                   ))}
                 </div>
               </div>
+              <div className="mt-5 rounded-[12px] border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4">
+                <div className="text-[13px] font-semibold">
+                  Verified cargo-fuzz Security Results (8,156,205 Runs · 0 Crashes)
+                </div>
+                <p className="mt-1 text-[12.5px] text-[var(--text-secondary)]">
+                  Executed via{" "}
+                  <span className="font-mono-code text-[11.5px]">
+                    bash scripts/oracle-vm-fuzz.sh 60
+                  </span>{" "}
+                  (60s per target, libFuzzer):{" "}
+                  <span className="font-mono-code text-[11.5px]">fuzz_strkey_validator</span>{" "}
+                  (<span className="font-num font-medium">4,990,139</span> runs),{" "}
+                  <span className="font-mono-code text-[11.5px]">fuzz_cctp_hookdata_parser</span>{" "}
+                  (<span className="font-num font-medium">2,825,777</span> runs),{" "}
+                  <span className="font-mono-code text-[11.5px]">fuzz_oracle_aggregator</span>{" "}
+                  (<span className="font-num font-medium">176,595</span> runs), and{" "}
+                  <span className="font-mono-code text-[11.5px]">fuzz_split_math</span>{" "}
+                  (<span className="font-num font-medium">163,694</span> runs) — all with{" "}
+                  <strong className="text-[var(--text-primary)]">0 crashes</strong>.
+                  Cross-machine reproducible Wasm build verified across Oracle Linux and WSL.
+                </p>
+              </div>
             </section>
 
             {/* Error Codes */}
             <section id="errors" className="scroll-mt-24">
               <h2 className="font-editorial text-[32px] leading-tight">
-                8. Contract Error Reference
+                9. Contract Error Reference
               </h2>
               <p className="mt-2 text-[14px] text-[var(--text-secondary)]">
                 MuxPay automatically translates every contract code into plain

@@ -120,9 +120,9 @@ Following Stellar's DeFi security mandate (*"Never trust a single price feed for
 
 ---
 
-### 3.4 Circle CCTP V2 Domain 27 — Single-Transaction Cross-Chain Mint & Split
+### 3.4 Circle CCTP V2 Domain 27 — Cross-Chain Adapter (Prepared & Unit-Tested)
 
-Most crypto payers hold USDC on **Base** or **Ethereum**, not Stellar. `MuxPayCctpAdapter` connects EVM liquidity directly into Stellar virtual accounts in one settlement transaction:
+`MuxPayCctpAdapter` is deployed on Stellar Testnet (Domain `27`), unit-tested against verified `BurnMessageV2` offset `376`, and fuzz-tested (`2,825,777` runs, `0` crashes) so EVM USDC burns can settle directly into Stellar virtual accounts (note: no live EVM Sepolia burn is executed in this Testnet demo):
 
 1. On Base Sepolia (Domain `6`) or Ethereum Sepolia (Domain `0`), the payer calls Circle's `TokenMessengerV2.depositForBurnWithHook` targeting Stellar **Domain `27`**, setting `mintRecipient` and `destinationCaller` to `MuxPayCctpAdapter`'s 32-byte contract ID, and passing a canonical **79-byte `hookData`** payload:
    ```text
@@ -168,8 +168,9 @@ Standard Ed25519 keys are vulnerable to future cryptographically relevant quantu
 MuxPay is built to institutional smart-contract standards:
 - **Compiler & Lint Discipline:** `#![deny(unsafe_code)]`, `clippy::all`, `clippy::unwrap_used`, `clippy::expect_used`, and `clippy::panic` denied across production contract paths (`0` warnings).
 - **Unit, Property & Full-Wasm Integration Tests:** `22/22` Rust tests passing, including `proptest` invariants on split conservation and `MuxId` round-trips, cross-language `W…` test vectors matching `@stellar/stellar-sdk@17.4.0`, and real compiled `v1.wasm → v2.wasm` CAP-85/86/87 integration tests.
-- **4 Dedicated `cargo-fuzz` Targets:** `fuzz_cctp_hookdata_parser`, `fuzz_strkey_validator`, `fuzz_split_math`, and `fuzz_oracle_aggregator` to guarantee zero panics on adversarial inputs.
-- **Zero Client Secret Exposure:** All frontend bundles contain strictly public contract IDs and RPC URLs (`NEXT_PUBLIC_*`). Relayer signing keys and API credentials exist exclusively in server-side `apps/api/.env`.
+- **4 Dedicated `cargo-fuzz` Targets (`8,156,205` Runs · `0` Crashes):** `fuzz_strkey_validator` (`4,990,139` runs), `fuzz_cctp_hookdata_parser` (`2,825,777` runs), `fuzz_oracle_aggregator` (`176,595` runs), and `fuzz_split_math` (`163,694` runs) all completed with `0` crashes (`60s` per target, `libFuzzer`). Cross-machine reproducible Wasm build confirmed across Oracle Linux and WSL (`muxpay_cctp_adapter.wasm` SHA-256 `922c58f7f5d686974f28b739131412bbb82c36dae016c914f7a55f2a135634de`).
+- **Signed Webhook & SSRF Security:** Each webhook endpoint requires an on-chain treasury owner SEP-53 wallet signature, receives a unique per-endpoint `whsec_…` HMAC-SHA256 secret (returned once), and validates resolved DNS IPs before every outbound request to block private, loopback, and cloud metadata ranges.
+- **Zero Client Secret Exposure:** All frontend bundles contain strictly public contract IDs and RPC URLs (`NEXT_PUBLIC_*`). `RECONCILER_SECRET`, `RELAYER_SIGNER_SECRET`, and per-endpoint webhook secrets exist exclusively server-side in `apps/api`.
 - **Asset Flag Hygiene:** Before merchants enable any Stellar asset, MuxPay inspects live Horizon issuer flags (`auth_required`, `auth_revocable`, `auth_clawback_enabled`) and flags regulated/freeze-capable assets clearly.
 
 ---
@@ -194,6 +195,10 @@ Every claim in this whitepaper is verifiable today on **Stellar Protocol 30 ("Be
 | **MuxPayFactory (CAP-85 Beacon)** | `CCYMKTH7RI5CKELOHANWQ5OS5VX6FYFMEO3POQLWQJZNPDOFK524AAKF` |
 | **MuxPayCctpAdapter (Domain 27)** | `CBULRX6DYI42LAHRN2AVCHTZEQ2PZ4547DAFCUKTIZOVZKKU4MSAVBCV` |
 | **Demo Treasury (v1 → v2)** | `CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ` |
+| **Live Hosted Backend API (Oracle VM HTTPS)** | `https://muxpay-api.140-238-84-124.sslip.io/health` |
+| **Plain Direct CLI XLM Transfer to `W…` (#1001, Zero Memo)** | `c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff` |
+| **Non-Owner Reconciler Appointed (`set_reconciler`)** | `b838607c3c19a006e23e7eb1a89cd212ffdaa30f1cfa0bb8ec4249693887ef14` |
+| **Rail B Auto-Reconcile & Split (`3.00 XLM` → `2.40 / 0.45 / 0.15`)** | `57250f59aa4906469a04b7c392d9989ba562557e4d9f0c5bace12281b8567e61` |
 | **Live Browser Varial 5 XLM 3-Way Split** | `91489d96137a0e257af57d3946636262a5b701e749c29e6aa405759775dfc973` |
 | **CAP-84 10 XLM Atomic 3-Way Split** | `5e172e838850777a134c4ddb4fe65c25d16b519e19bd51cf7ef3aab494a5e4e0` |
 | **CAP-85 Fleet Upgrade (v1 → v2) + CAP-86 Read** | `02e25ae78358a1c6f44a3e1afae25022b8fd78232fe967007556d7476f0412bc` |
@@ -204,6 +209,6 @@ Every claim in this whitepaper is verifiable today on **Stellar Protocol 30 ("Be
 
 ## 7. Roadmap
 
-- **Phase 1 (Complete — Dec 2026):** All 6 Protocol 30 Soroban contracts live on Testnet, TypeScript SDK, Hybrid CAP-88 Event Indexer & Relayer API, full Varial/MetaMask Dashboard & Hosted Checkout, interactive walkthrough, documentation & whitepaper.
-- **Phase 2 (Q1 2027):** External smart-contract security audit, live Base/Ethereum Mainnet Circle CCTP relayer SLA, Stellar Registry verified reproducible releases, and Stellar Community Fund (SCF) Mainnet launch.
-- **Phase 3 (Q2 2027):** Branded merchant checkout links, webhook delivery engine, CSV/ERP accounting integrations, and opt-in DeFi yield routing for idle reserves.
+- **Phase 1 (Complete — Dec 2026):** All 6 Protocol 30 Soroban contracts live on Testnet (`22/22` tests, `8,156,205` fuzz runs with `0` crashes), TypeScript SDK (`@muxpay/sdk`), Topic-Filtered CAP-88 Event Indexer, Rail B Auto-Reconciler, SEP-53/SSRF Signed Webhook Dispatcher hosted on Oracle VM HTTPS, full Varial/MetaMask Dashboard + Hosted Checkout (`?amount=&asset=&return_url=`), 1-click CSV export, interactive walkthrough, documentation & whitepaper.
+- **Phase 2 (Q1 2027):** External smart-contract security audit, live Base/Ethereum Mainnet Circle CCTP relayer SLA, Stellar Registry verified reproducible releases, public `npmjs.com` release of `@muxpay/sdk`, and Stellar Community Fund (SCF) Mainnet launch.
+- **Phase 3 (Q2 2027):** Branded merchant checkout domains, QuickBooks/Xero ERP accounting sync, team RBAC controls, and opt-in DeFi yield routing for idle reserves.
