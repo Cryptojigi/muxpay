@@ -23,7 +23,7 @@ export default function DashboardCheckoutLinksPage() {
     "baseSepolia"
   );
   const [copied, setCopied] = useState<string | null>(null);
-  const [originDisplay, setOriginDisplay] = useState("https://your-trellis-host");
+  const [originDisplay, setOriginDisplay] = useState("https://trellispay.vercel.app");
 
   useEffect(() => {
     setOriginDisplay(window.location.origin);

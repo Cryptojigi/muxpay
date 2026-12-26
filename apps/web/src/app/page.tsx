@@ -46,7 +46,7 @@ export async function POST(req: Request) {
 
 const EMBED_SNIPPET = `<!-- Drop into any website: opens Trellis Checkout modal + postMessage receipt -->
 <script
-  src="https://your-trellis-host/embed.js"
+  src="https://trellispay.vercel.app/embed.js"
   data-w-address="${TRELLIS_CONFIG.demoPayableVirtualAccount}"
   data-amount="5"
   data-asset="XLM"

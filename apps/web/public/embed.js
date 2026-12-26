@@ -3,7 +3,7 @@
  *
  * Usage A — Drop-in 1-line button (zero build step):
  *   <script
- *     src="https://your-trellis-host/embed.js"
+ *     src="https://trellispay.vercel.app/embed.js"
  *     data-w-address="WBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEEEABAAAAAAAD5H2OO"
  *     data-amount="5"
  *     data-asset="XLM"

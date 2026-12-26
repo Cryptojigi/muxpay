@@ -3,8 +3,9 @@
 **Memo-free virtual deposit accounts on Stellar Protocol 30 (`CAP-84` `W…` addresses) with automatic on-chain payout splits, 1-line `<script>` embeddable checkout, Rail B direct-transfer auto-reconciliation, and HMAC-SHA256 signed webhooks.**
 
 > Submitted for **Stellar Hacks: Full Orbit (The 2026 Year in Review Hackathon)**  
+> Live App: **[`https://trellispay.vercel.app`](https://trellispay.vercel.app)** · Interactive 1-Line Embed Store: **[`/demo-store`](https://trellispay.vercel.app/demo-store)** · Dashboard: **[`/dashboard`](https://trellispay.vercel.app/dashboard)**  
 > Live Hosted Backend API: **[`https://trellis-api.140-238-84-124.sslip.io/health`](https://trellis-api.140-238-84-124.sslip.io/health)**  
-> Full technical & economic specification: **[docs/WHITEPAPER.md](./docs/WHITEPAPER.md)** (also rendered in-app at `/whitepaper` and `/docs`).
+> Full technical & economic specification: **[docs/WHITEPAPER.md](./docs/WHITEPAPER.md)** (also rendered in-app at [`/whitepaper`](https://trellispay.vercel.app/whitepaper) and [`/docs`](https://trellispay.vercel.app/docs)).
 
 ![Trellis Landing Hero](./docs/screenshots/landing-light.png)
 
@@ -17,7 +18,7 @@ Drop live split checkout into any website in **one line**, or derive dedicated c
 ```html
 <!-- 0. 1-line drop-in checkout button (modal overlay + verified postMessage receipt) -->
 <script
-  src="https://your-trellis-host/embed.js"
+  src="https://trellispay.vercel.app/embed.js"
   data-w-address="WBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEEEABAAAAAAAD5H2OO"
   data-amount="5"
   data-asset="XLM"

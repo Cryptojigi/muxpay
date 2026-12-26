@@ -2,6 +2,9 @@
 
 Exact, zero-friction commands for judges and AI agents to clone, build, test, and run **Trellis** on **Stellar Protocol 30 ("Bell") Testnet**.
 
+- **Live Web App (Vercel):** `https://trellispay.vercel.app` (`/demo-store`, `/dashboard`, `/dashboard/webhooks`, `/pay`, `/docs`, `/whitepaper`)
+- **Live Backend API (Oracle VM HTTPS):** `https://trellis-api.140-238-84-124.sslip.io/health`
+
 ## 1. Pinned Protocol 30 Versions
 - **Node.js:** `>= 22.12.0` (verified on `v24.20.0`)
 - **Stellar JavaScript SDK:** `17.4.0`

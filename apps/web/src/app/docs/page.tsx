@@ -35,7 +35,7 @@ const DOC_SECTIONS = [
 
 const SNIPPET_EMBED = `<!-- 1. Drop a live Trellis checkout button into any HTML or React page -->
 <script
-  src="https://your-trellis-host/embed.js"
+  src="https://trellispay.vercel.app/embed.js"
   data-w-address="${TRELLIS_CONFIG.demoPayableVirtualAccount}"
   data-amount="5"
   data-asset="XLM"

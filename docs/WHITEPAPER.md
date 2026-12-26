@@ -195,6 +195,7 @@ Every claim in this whitepaper is verifiable today on **Stellar Protocol 30 ("Be
 | **Trellis Factory (`muxpay-factory`, CAP-85 Beacon)** | `CCYMKTH7RI5CKELOHANWQ5OS5VX6FYFMEO3POQLWQJZNPDOFK524AAKF` |
 | **Trellis CCTP Adapter (`muxpay-cctp-adapter`, Domain 27)** | `CBULRX6DYI42LAHRN2AVCHTZEQ2PZ4547DAFCUKTIZOVZKKU4MSAVBCV` |
 | **Demo Treasury (v1 → v2)** | `CBSUTD5ZJGGE6QIBYB7QMLMK6YDULUB4GEQSSQFA7TDIUBRM43ZEFEGJ` |
+| **Live Web App & 1-Line Embed Store (Vercel)** | `https://trellispay.vercel.app` (`/demo-store`, `/embed.js`, `/dashboard`) |
 | **Live Hosted Backend API (Oracle VM HTTPS)** | `https://trellis-api.140-238-84-124.sslip.io/health` |
 | **Plain Direct CLI XLM Transfer to `W…` (#1001, Zero Memo)** | `c2751b3fe97ac1a177f85edb81db01be777a7f19016cbb1d3424f44d069dafff` |
 | **Non-Owner Reconciler Appointed (`set_reconciler`)** | `b838607c3c19a006e23e7eb1a89cd212ffdaa30f1cfa0bb8ec4249693887ef14` |

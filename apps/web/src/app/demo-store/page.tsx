@@ -143,7 +143,7 @@ export default function DemoStorePage() {
   const [fulfilled, setFulfilled] = useState<Record<string, EmbedReceipt>>({});
   const [embedReady, setEmbedReady] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
-  const [originDisplay, setOriginDisplay] = useState("https://your-trellis-host");
+  const [originDisplay, setOriginDisplay] = useState("https://trellispay.vercel.app");
 
   useEffect(() => {
     setOriginDisplay(window.location.origin);
